@@ -1,5 +1,4 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { compareByKlasAndName } from '../lib/participants';
 import { cardsFromDraw } from '../lib/printing';
 import { openBackup, type BackupContent } from '../lib/sealedBackup';
 import { THEMES } from '../lib/themes';
@@ -41,7 +40,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
   };
 
   const cards = useMemo(
-    () => (content ? cardsFromDraw(content.draw, content.participants).sort((a, b) => compareByKlasAndName(a.player, b.player)) : []),
+    () => (content ? cardsFromDraw(content.draw, content.participants) : []),
     [content],
   );
   const q = search.trim().toLocaleLowerCase('nl');

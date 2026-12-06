@@ -11,7 +11,7 @@ import {
   sendTestMail,
   type MailResult,
 } from '../lib/mail';
-import { isValidEmail } from '../lib/participants';
+import { compareByKlasAndName, isValidEmail } from '../lib/participants';
 import { makeQrUrls } from '../lib/printing';
 import * as storage from '../lib/storage';
 import type { Draw, MailMethod, Settings } from '../lib/types';
@@ -87,7 +87,9 @@ export default function EmailSection({ step, cards, draw, ready, settings, onSet
   }, [password]);
 
   const method = settings.mailMethod;
-  const withEmail = cards.filter((c) => c.player.email.trim());
+  // Altijd per klas en naam, nooit in kettingvolgorde (zie cardsFromDraw). Dit bepaalt ook de
+  // volgorde waarin de mails vertrekken, en dus de volgorde in de map Verzonden.
+  const withEmail = cards.filter((c) => c.player.email.trim()).sort((a, b) => compareByKlasAndName(a.player, b.player));
   const valid = withEmail.filter((c) => isValidEmail(c.player.email));
   const invalidCount = withEmail.length - valid.length;
   const todo = valid.filter((c) => !sent.has(c.player.id));
