@@ -387,6 +387,12 @@ gotcha/
 - [x] Derde soort kaartje: **QR-code + naam op de voorkant**, enkelzijdig afdrukken
       (geen recto-verso nodig; op papier staat nergens een doelwit).
 
+### Extra: eenvoudiger e-mailen
+- [x] **Via je eigen Gmail** (Google-script in `google/`): één klik voor iedereen, gratis,
+      geen Brevo of Cloudflare. De mail bevat enkel een geheime link, zodat de organisator
+      blind blijft ondanks de map *Verzonden*. Standaardkeuze in stap 5.
+- [x] Keuze in stap 5: via Gmail, zelf per persoon (mail voorbereiden) of via Brevo.
+
 ### Fase 4: Extra's
 - [ ] Uitsluitingen (+ "niet uit dezelfde klas") met duidelijke foutmelding.
 - [ ] Levenscodes tegen valse kills.

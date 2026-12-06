@@ -16,9 +16,20 @@ export interface Settings {
   /** Wat er op de achterkant van een kaartje staat. */
   cardType: CardType;
   flip: Flip;
+  /** Hoe de e-mails vertrekken (stap 5). */
+  mailMethod: MailMethod;
+  /** Link van het Google-script (web-app), eindigt op /exec. */
+  googleScriptUrl: string;
   /** Adres van de e-mailserver (Cloudflare Worker), bv. https://gotcha-mail.naam.workers.dev */
   mailServer: string;
 }
+
+/**
+ * google: geheime link via je eigen Gmail (Google-script), één klik voor iedereen.
+ * manual: per persoon een mail voorbereiden in je eigen mailprogramma.
+ * brevo: naam van het doelwit in de mail, via Brevo + Cloudflare.
+ */
+export type MailMethod = 'google' | 'manual' | 'brevo';
 
 /**
  * names: het doelwit staat op de achterkant.

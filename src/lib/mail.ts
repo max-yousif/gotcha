@@ -1,4 +1,5 @@
 import type { CardData } from '../components/PrintArea';
+import { createRevealToken } from './token';
 import type { ThemeId } from './types';
 
 /** Zelfde limiet als de Worker (api/worker.ts). */
@@ -53,6 +54,18 @@ export async function sendAssignments(opts: MailOptions, cards: readonly CardDat
   return total;
 }
 
+/** Vraagt de controlepagina van de e-mailserver op (zonder wachtwoord). */
+export async function checkServer(server: string): Promise<{ ok: boolean; bericht: string }> {
+  try {
+    const res = await fetch(`${server.trim().replace(/\/+$/, '')}/`);
+    const body = (await res.json()) as { ok?: boolean; bericht?: string };
+    if (typeof body.ok !== 'boolean') throw new Error();
+    return { ok: body.ok, bericht: body.bericht ?? '' };
+  } catch {
+    return { ok: false, bericht: 'Geen Gotcha-e-mailserver gevonden op dit adres. Klopt het adres (begint met https://)?' };
+  }
+}
+
 /** Testmail naar de organisator, met een verzonnen doelwit. */
 export function sendTestMail(opts: MailOptions, to: string): Promise<MailResult> {
   return post(opts, [{ to: to.trim(), name: 'Organisator', target: 'Voorbeeld Doelwit', targetKlas: '' }]);
@@ -71,4 +84,79 @@ export function mailtoLink(to: string, name: string, eventName: string, revealUr
     'Veel plezier!',
   ].join('\n');
   return `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/* ---------- Via je eigen Gmail (google/Code.gs) ---------- */
+
+interface GoogleOptions {
+  url: string;
+  password: string;
+  eventName: string;
+  theme: ThemeId;
+}
+
+/** Een Google-script-link ziet eruit als https://script.google.com/macros/s/.../exec */
+export function looksLikeGoogleScriptUrl(url: string): boolean {
+  return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\/?$/.test(url.trim());
+}
+
+async function callGoogle<T>(url: string, init?: RequestInit): Promise<T & { error?: string }> {
+  let res: Response;
+  try {
+    res = await fetch(url.trim(), init);
+  } catch {
+    throw new MailServerError('Het Google-script is niet bereikbaar. Klopt de link (eindigt op /exec)?');
+  }
+  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!body) {
+    throw new MailServerError('Geen geldig antwoord van het Google-script. Staat "Wie heeft toegang" op "Iedereen"?');
+  }
+  return body;
+}
+
+async function postGoogle(opts: GoogleOptions, messages: { to: string; name: string; token: string }[]): Promise<MailResult> {
+  // text/plain: Google-scripts aanvaarden geen CORS-voorcontrole, en zo is er geen nodig.
+  const body = await callGoogle<Partial<MailResult>>(opts.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ password: opts.password, eventName: opts.eventName, theme: opts.theme, messages }),
+  });
+  if (body.error) throw new MailServerError(body.error);
+  return { sent: body.sent ?? [], failed: body.failed ?? [] };
+}
+
+/** Verstuurt iedereen een mail met enkel zijn geheime link (geen namen van doelwitten). */
+export async function sendLinksViaGoogle(opts: GoogleOptions, cards: readonly CardData[], onProgress?: (done: number) => void): Promise<MailResult> {
+  const total: MailResult = { sent: [], failed: [] };
+  for (let i = 0; i < cards.length; i += BATCH) {
+    const batch = await Promise.all(
+      cards.slice(i, i + BATCH).map(async ({ player, target }) => ({
+        to: player.email.trim(),
+        name: player.name,
+        token: await createRevealToken({ p: player.name, t: target.name, k: target.klas, e: opts.eventName, th: opts.theme }),
+      })),
+    );
+    const r = await postGoogle(opts, batch);
+    total.sent.push(...r.sent);
+    total.failed.push(...r.failed);
+    onProgress?.(Math.min(i + BATCH, cards.length));
+  }
+  return total;
+}
+
+/** Testmail via Gmail naar de organisator, met een verzonnen doelwit. */
+export async function sendGoogleTestMail(opts: GoogleOptions, to: string): Promise<MailResult> {
+  const token = await createRevealToken({ p: 'Organisator', t: 'Voorbeeld Doelwit', k: '', e: opts.eventName, th: opts.theme });
+  return postGoogle(opts, [{ to: to.trim(), name: 'Organisator', token }]);
+}
+
+/** Controlepagina van het Google-script (zonder wachtwoord). */
+export async function checkGoogleScript(url: string): Promise<{ ok: boolean; bericht: string }> {
+  try {
+    const body = await callGoogle<{ ok?: boolean; bericht?: string }>(url);
+    if (typeof body.ok !== 'boolean') throw new Error();
+    return { ok: body.ok, bericht: body.bericht ?? '' };
+  } catch (e) {
+    return { ok: false, bericht: e instanceof MailServerError ? e.message : 'Geen Gotcha-script gevonden op deze link.' };
+  }
 }

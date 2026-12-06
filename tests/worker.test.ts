@@ -101,3 +101,22 @@ describe('e-mailsjabloon', () => {
     expect(escapeHtml('"\'')).toBe('&quot;&#39;');
   });
 });
+
+describe('controlepagina', () => {
+  it('meldt in de browser of de server volledig ingesteld is', async () => {
+    const ok = await worker.fetch(request(null, null, 'GET', '/'), env);
+    expect(await ok.json()).toMatchObject({ ok: true });
+    const half = await worker.fetch(request(null, null, 'GET', '/'), { ...env, BREVO_API_KEY: '' });
+    const body = await half.json();
+    expect(body.ok).toBe(false);
+    expect(body.bericht).toContain('BREVO_API_KEY');
+    expect(JSON.stringify(body)).not.toContain('sleutel');
+  });
+});
+
+describe('controlepagina CORS', () => {
+  it('mag door elke website gelezen worden (bevat geen geheimen)', async () => {
+    const res = await worker.fetch(request(null, 'https://iets.anders', 'GET', '/'), { ...env, ALLOWED_ORIGIN: '' });
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+});
