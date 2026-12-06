@@ -26,6 +26,8 @@ const defaultSettings: Settings = {
   playing: true,
   cardType: 'names',
   flip: 'long',
+  mailMethod: 'google',
+  googleScriptUrl: '',
   mailServer: '',
 };
 
