@@ -53,6 +53,18 @@ export async function sendAssignments(opts: MailOptions, cards: readonly CardDat
   return total;
 }
 
+/** Vraagt de controlepagina van de e-mailserver op (zonder wachtwoord). */
+export async function checkServer(server: string): Promise<{ ok: boolean; bericht: string }> {
+  try {
+    const res = await fetch(`${server.trim().replace(/\/+$/, '')}/`);
+    const body = (await res.json()) as { ok?: boolean; bericht?: string };
+    if (typeof body.ok !== 'boolean') throw new Error();
+    return { ok: body.ok, bericht: body.bericht ?? '' };
+  } catch {
+    return { ok: false, bericht: 'Geen Gotcha-e-mailserver gevonden op dit adres. Klopt het adres (begint met https://)?' };
+  }
+}
+
 /** Testmail naar de organisator, met een verzonnen doelwit. */
 export function sendTestMail(opts: MailOptions, to: string): Promise<MailResult> {
   return post(opts, [{ to: to.trim(), name: 'Organisator', target: 'Voorbeeld Doelwit', targetKlas: '' }]);

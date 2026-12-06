@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { mailtoLink, MailServerError, sendAssignments, sendTestMail } from '../lib/mail';
+import { checkServer, mailtoLink, MailServerError, sendAssignments, sendTestMail } from '../lib/mail';
 import { isValidEmail } from '../lib/participants';
 import { makeQrUrls } from '../lib/printing';
 import * as storage from '../lib/storage';
@@ -106,6 +106,14 @@ export default function EmailSection({ step, cards, draw, ready, settings, onSet
     }
   };
 
+  const check = async () => {
+    setBusy('Server controleren');
+    setMessage(null);
+    const r = await checkServer(server);
+    setMessage({ tone: r.ok ? 'ok' : 'warn', text: r.bericht });
+    setBusy(null);
+  };
+
   /** Opent je eigen mailprogramma met enkel de geheime link (niet zelf aanklikken!). */
   const prepareMail = async (card: CardData) => {
     const urls = await makeQrUrls([card], settings.eventName, settings.theme);
@@ -140,6 +148,13 @@ export default function EmailSection({ step, cards, draw, ready, settings, onSet
               <input type="password" autoComplete="current-password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
           </div>
+          {server && (
+            <div>
+              <Button onClick={() => void check()} disabled={busy !== null}>
+                Controleer de e-mailserver
+              </Button>
+            </div>
+          )}
           {!server && (
             <Notice>
               Nog geen e-mailserver? Volg de{' '}

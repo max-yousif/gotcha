@@ -94,6 +94,18 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    // Controle in de browser: toont of de server draait en of alle instellingen ingevuld zijn.
+    if (request.method === 'GET' && url.pathname === '/') {
+      const missing = (['BREVO_API_KEY', 'SENDER_EMAIL', 'ORGANIZER_PASSWORD', 'ALLOWED_ORIGIN'] as const).filter((k) => !env[k]);
+      return json(
+        missing.length === 0
+          ? { ok: true, bericht: 'De Gotcha-e-mailserver werkt en is volledig ingesteld.' }
+          : { ok: false, bericht: `De server draait, maar deze instellingen ontbreken nog: ${missing.join(', ')}` },
+        200,
+        // Bevat geen geheimen, dus elke website mag dit lezen (ook als ALLOWED_ORIGIN nog ontbreekt).
+        { ...cors, 'Access-Control-Allow-Origin': '*' },
+      );
+    }
     if (request.method !== 'POST' || url.pathname !== '/send') return json({ error: 'Niet gevonden.' }, 404, cors);
 
     const origin = request.headers.get('Origin');
