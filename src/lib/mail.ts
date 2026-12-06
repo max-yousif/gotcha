@@ -93,6 +93,19 @@ interface GoogleOptions {
   password: string;
   eventName: string;
   theme: ThemeId;
+  /** spelregels of boodschap uit stap 1, verschijnt bij het doelwit na het openen van de link */
+  rules: string;
+}
+
+/** Langste link die een Google-script van vóór december 2026 aanvaardt. */
+const MAX_TOKEN = 600;
+
+async function googleToken(opts: GoogleOptions, p: string, t: string, k: string): Promise<string> {
+  const token = await createRevealToken({ p, t, k, e: opts.eventName, th: opts.theme, ...(opts.rules.trim() ? { r: opts.rules.trim() } : {}) });
+  if (token.length > MAX_TOKEN) {
+    throw new MailServerError('De spelregels of boodschap uit stap 1 zijn te lang om mee te sturen. Maak ze wat korter.');
+  }
+  return token;
 }
 
 /** Een Google-script-link ziet eruit als https://script.google.com/macros/s/.../exec */
@@ -133,7 +146,7 @@ export async function sendLinksViaGoogle(opts: GoogleOptions, cards: readonly Ca
       cards.slice(i, i + BATCH).map(async ({ player, target }) => ({
         to: player.email.trim(),
         name: player.name,
-        token: await createRevealToken({ p: player.name, t: target.name, k: target.klas, e: opts.eventName, th: opts.theme }),
+        token: await googleToken(opts, player.name, target.name, target.klas),
       })),
     );
     const r = await postGoogle(opts, batch);
@@ -146,7 +159,7 @@ export async function sendLinksViaGoogle(opts: GoogleOptions, cards: readonly Ca
 
 /** Testmail via Gmail naar de organisator, met een verzonnen doelwit. */
 export async function sendGoogleTestMail(opts: GoogleOptions, to: string): Promise<MailResult> {
-  const token = await createRevealToken({ p: 'Organisator', t: 'Voorbeeld Doelwit', k: '', e: opts.eventName, th: opts.theme });
+  const token = await googleToken(opts, 'Organisator', 'Voorbeeld Doelwit', '');
   return postGoogle(opts, [{ to: to.trim(), name: 'Organisator', token }]);
 }
 

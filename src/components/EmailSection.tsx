@@ -100,7 +100,7 @@ export default function EmailSection({ step, cards, draw, ready, settings, onSet
   const address = method === 'google' ? googleUrl : server;
   const canSend = method !== 'manual' && address !== '' && password !== '';
 
-  const googleOpts = { url: googleUrl, password, eventName: settings.eventName, theme: settings.theme };
+  const googleOpts = { url: googleUrl, password, eventName: settings.eventName, theme: settings.theme, rules: settings.rules };
   const brevoOpts = { server, password, eventName: settings.eventName, theme: settings.theme, rules: settings.rules };
 
   const setMethod = (m: MailMethod) => {
@@ -177,7 +177,7 @@ export default function EmailSection({ step, cards, draw, ready, settings, onSet
 
   /** Opent je eigen mailprogramma met enkel de geheime link (niet zelf aanklikken!). */
   const prepareMail = async (card: CardData) => {
-    const urls = await makeQrUrls([card], settings.eventName, settings.theme);
+    const urls = await makeQrUrls([card], settings.eventName, settings.theme, settings.rules);
     window.location.href = mailtoLink(card.player.email, card.player.name, settings.eventName || 'het spel', urls.get(card.player.id)!);
     markSent([card.player.id]);
   };

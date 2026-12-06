@@ -27,8 +27,12 @@ export function siteBaseUrl(): string {
   return `${location.origin}${location.pathname}`;
 }
 
-/** Maakt voor elk kaartje een persoonlijke, versleutelde link voor de QR-code. */
-export async function makeQrUrls(cards: readonly CardData[], eventName: string, theme: ThemeId): Promise<Map<string, string>> {
+/**
+ * Maakt voor elk kaartje een persoonlijke, versleutelde link.
+ * `rules` (spelregels of boodschap) enkel meegeven voor links via e-mail: in een QR-code op
+ * papier maakt die tekst de code te fijn om goed te scannen, en daar staan de regels al op.
+ */
+export async function makeQrUrls(cards: readonly CardData[], eventName: string, theme: ThemeId, rules = ''): Promise<Map<string, string>> {
   const base = siteBaseUrl();
   const entries = await Promise.all(
     cards.map(async ({ player, target }) => {
@@ -38,6 +42,7 @@ export async function makeQrUrls(cards: readonly CardData[], eventName: string, 
         k: target.klas,
         e: eventName,
         th: theme,
+        ...(rules.trim() ? { r: rules.trim() } : {}),
       });
       return [player.id, revealUrl(base, token)] as const;
     }),

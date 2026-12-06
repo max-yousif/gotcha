@@ -51,6 +51,11 @@ export default function RevealPage({ token }: { token: string }) {
                 <p className="mt-6 text-slate-600">{theme.targetIntro}</p>
                 <p className="mt-1 text-3xl font-extrabold">{data.t}</p>
                 {data.k && <p className="mt-1 text-lg font-semibold text-slate-700">{data.k}</p>}
+                {data.r && (
+                  <div className="mt-6 whitespace-pre-line rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-left text-sm text-slate-800">
+                    {data.r}
+                  </div>
+                )}
                 <button type="button" onClick={() => setShown(false)} className="mt-6 text-sm text-slate-500 underline">
                   Verberg opnieuw
                 </button>

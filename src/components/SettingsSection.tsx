@@ -51,7 +51,7 @@ export default function SettingsSection({ settings, onChange }: Props) {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Spelregels (komen op de voorkant van elk kaartje)</span>
+          <span className="mb-1 block text-sm font-medium">Spelregels of boodschap, bv. budget (op de kaartjes en bij het doelwit in de mail)</span>
           <textarea
             className={`${inputClass} min-h-20`}
             value={settings.rules}

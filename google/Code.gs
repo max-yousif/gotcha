@@ -45,7 +45,7 @@ function doPost(e) {
   if (berichten.length === 0) return antwoord_({ error: 'Geen ontvangers.' });
   if (berichten.length > MAX_PER_KEER) return antwoord_({ error: 'Maximaal ' + MAX_PER_KEER + ' mails per keer.' });
   for (const m of berichten) {
-    if (!m || !geldigAdres_(m.to) || !tekst_(m.name, 100) || !/^[A-Za-z0-9_-]{20,600}$/.test(String(m.token))) {
+    if (!m || !geldigAdres_(m.to) || !tekst_(m.name, 100) || !/^[A-Za-z0-9_-]{20,1500}$/.test(String(m.token))) {
       return antwoord_({ error: 'Ongeldig e-mailadres, naam of link.' });
     }
   }
