@@ -21,7 +21,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-[var(--accent)] text-white hover:brightness-110 disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:brightness-100',
   secondary: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50',
   danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50',
-  dangerSolid: 'bg-red-600 text-white hover:bg-red-700 disabled:opacity-50',
+  dangerSolid: 'bg-[#dc2626] text-white hover:bg-[#b91c1c] disabled:opacity-50',
   ghost: 'text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline disabled:opacity-50',
 };
 
@@ -100,7 +100,7 @@ export function More({ label, children, open }: { label: string; children: React
 export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={title}

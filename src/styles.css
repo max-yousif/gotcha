@@ -82,3 +82,60 @@ body {
 .handout-klas + .handout-klas {
   break-before: page;
 }
+
+/* ---------- Donkere modus (enkel op het scherm; afdrukken blijft altijd licht) ---------- */
+
+.toast {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-slate-50: #111a2e;
+    --color-slate-100: #1b2540;
+    --color-slate-200: #2b3650;
+    --color-slate-300: #3c4863;
+    --color-slate-400: #7b879c;
+    --color-slate-500: #94a3b8;
+    --color-slate-600: #b4c0d0;
+    --color-slate-700: #d3dae5;
+    --color-slate-800: #e5eaf1;
+    --color-slate-900: #f1f5f9;
+    --color-emerald-50: #0b2a20;
+    --color-emerald-100: #0f3a2b;
+    --color-emerald-200: #14523c;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-emerald-900: #d1fae5;
+    --color-amber-50: #2e2208;
+    --color-amber-200: #6b4e10;
+    --color-amber-700: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-red-50: #3a1416;
+    --color-red-200: #7a2a2e;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+    --accent-soft: #3a1416;
+  }
+  :root[data-theme='santa'] {
+    --accent-soft: #0f3324;
+  }
+  :root[data-theme='valentine'] {
+    --accent-soft: #3a1026;
+  }
+  body {
+    background: #0b1222;
+    color: var(--color-slate-900);
+  }
+  /* "wit" als achtergrond wordt een donker vlak; witte tekst op knoppen blijft wit. */
+  .bg-white,
+  .focus\:bg-white:focus {
+    background-color: #172036;
+  }
+  .toast {
+    background: #e5eaf1;
+    color: #0f172a;
+  }
+}

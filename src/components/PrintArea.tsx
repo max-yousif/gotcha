@@ -24,6 +24,12 @@ export interface PrintRequest {
   cardType: CardType;
   /** Bij QR-kaartjes: de link per speler-id. */
   qrUrls?: Map<string, string>;
+  /** Afbeelding of logo rechtsboven op de voorkant. */
+  logo?: string;
+}
+
+function Logo({ src }: { src?: string }) {
+  return src ? <img src={src} alt="" className="absolute right-[4mm] top-[3.5mm] h-[10mm] w-[14mm] object-contain object-right-top" /> : null;
 }
 
 const sheetStyle: CSSProperties = {
@@ -57,14 +63,31 @@ function SecurityPattern({ id }: { id: string }) {
   );
 }
 
-function CardFront({ player, theme, eventName, rules, cardType }: { player: Participant; theme: Theme; eventName: string; rules: string; cardType: CardType }) {
+function CardFront({
+  player,
+  theme,
+  eventName,
+  rules,
+  cardType,
+  logo,
+}: {
+  player: Participant;
+  theme: Theme;
+  eventName: string;
+  rules: string;
+  cardType: CardType;
+  logo?: string;
+}) {
   const what = theme.id === 'gotcha' ? 'doelwit' : 'geheime persoon';
   return (
     <div className="card card-front flex flex-col">
-      <div className="text-[7pt] font-semibold uppercase tracking-wider text-slate-500">
+      <Logo src={logo} />
+      <div className="text-[7pt] font-semibold uppercase tracking-wider text-slate-500" style={{ paddingRight: logo ? '15mm' : 0 }}>
         {theme.emoji} {eventName}
       </div>
-      <div className="mt-[2mm] text-[14pt] font-bold leading-tight break-words">{player.name}</div>
+      <div className="mt-[2mm] text-[14pt] font-bold leading-tight break-words" style={{ paddingRight: logo ? '15mm' : 0 }}>
+        {player.name}
+      </div>
       {player.klas && <div className="text-[10pt] text-slate-600">{player.klas}</div>}
       <div className="mt-auto text-[6pt] leading-snug text-slate-600">{rules}</div>
       <div className="mt-[1.5mm] text-[6.5pt] font-semibold text-slate-800">
@@ -118,11 +141,12 @@ function CardBackQr({ url, theme, patternId }: { url: string; theme: Theme; patt
 }
 
 /** Enkelzijdig kaartje: naam en QR-code samen op de voorkant. */
-function CardFrontQr({ player, url, theme, eventName }: { player: Participant; url: string; theme: Theme; eventName: string }) {
+function CardFrontQr({ player, url, theme, eventName, logo }: { player: Participant; url: string; theme: Theme; eventName: string; logo?: string }) {
   const what = theme.id === 'gotcha' ? 'doelwit' : 'geheime persoon';
   const { size, path } = qrPath(url);
   return (
-    <div className="card card-front flex flex-col items-center text-center">
+    <div className="card card-front flex flex-col items-center text-center" style={{ paddingLeft: logo ? '15mm' : undefined, paddingRight: logo ? '15mm' : undefined }}>
+      <Logo src={logo} />
       <div className="text-[6.5pt] font-semibold uppercase tracking-wider text-slate-500">
         {theme.emoji} {eventName}
       </div>
@@ -144,7 +168,7 @@ const empty = (key: string) => <div key={key} />;
 
 export default function PrintArea({ request }: { request: PrintRequest | null }) {
   if (!request) return null;
-  const { job, cards, participants, theme, eventName, rules, flip, cardType, qrUrls } = request;
+  const { job, cards, participants, theme, eventName, rules, flip, cardType, qrUrls, logo } = request;
 
   if (job === 'test') {
     const numbers = Array.from({ length: PER_SHEET }, (_, i) => i + 1);
@@ -211,7 +235,7 @@ export default function PrintArea({ request }: { request: PrintRequest | null })
             key={s}
             cells={sheet.front.map((c, i) => {
               const url = c && qrUrls?.get(c.player.id);
-              return c && url ? <CardFrontQr key={i} player={c.player} url={url} theme={theme} eventName={eventName} /> : empty(`${i}`);
+              return c && url ? <CardFrontQr key={i} player={c.player} url={url} theme={theme} eventName={eventName} logo={logo} /> : empty(`${i}`);
             })}
           />
         ))}
@@ -229,7 +253,7 @@ export default function PrintArea({ request }: { request: PrintRequest | null })
             key={`f${s}`}
             cells={sheet.front.map((p, i) =>
               p ? (
-                <CardFront key={i} player={p} theme={theme} eventName={eventName} rules={rules} cardType={cardType} />
+                <CardFront key={i} player={p} theme={theme} eventName={eventName} rules={rules} cardType={cardType} logo={logo} />
               ) : (
                 empty(`${i}`)
               ),

@@ -9,6 +9,9 @@ achterkant = doelwit.
 - Deelnemers importeren uit Excel (.xlsx) of CSV, of plakken uit Excel.
 - Kaartjes met **namen** of met een **QR-code** (scannen met een gsm toont het doelwit).
 - **Verzegelde back-up** met wachtwoord om verloren kaartjes opnieuw af te drukken.
+- Iedereen schrijft zich zelf in via een **inschrijflink** ([uitleg](google/README.md)).
+- **Uitsluitingen** (koppels, dezelfde klas), optioneel **verlanglijstje**, logo op de kaartjes.
+- Werkt op gsm, in donkere modus, en is installeerbaar als app.
 - Doelwitten **per e-mail** versturen: via je eigen Gmail ([uitleg](google/README.md)),
   zelf per persoon, of via Brevo ([uitleg](api/README.md)).
 - Alles blijft in de browser, er wordt niets doorgestuurd.

@@ -409,6 +409,12 @@ gotcha/
 - [x] **Verlanglijstje** (optioneel) bij het doelwit: kaartje, onthulpagina, mail.
 - [x] Eigen bevestigingsvensters, ongedaan maken na verwijderen.
 
+### Extra: afwerking
+- [x] Herinneringsmail: iedereen nog eens dezelfde mail sturen.
+- [x] Logo of afbeelding op de kaartjes.
+- [x] Donkere modus (volgt het toestel; afdrukken blijft licht).
+- [x] Installeerbaar als app en bruikbaar zonder internet (manifest + service worker).
+
 ### Fase 4: Extra's
 - [ ] Uitsluitingen (+ "niet uit dezelfde klas") met duidelijke foutmelding.
 - [ ] Levenscodes tegen valse kills.

@@ -58,6 +58,29 @@ function loadStep(): Step {
   }
 }
 
+/** Het installatievenster van de browser (Chrome, Edge, Android). */
+interface InstallPrompt extends Event {
+  prompt: () => Promise<void>;
+}
+
+function useInstallPrompt(): (() => void) | null {
+  const [event, setEvent] = useState<InstallPrompt | null>(null);
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setEvent(e as InstallPrompt);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+  return event
+    ? () => {
+        void event.prompt();
+        setEvent(null);
+      }
+    : null;
+}
+
 function useHash(): string {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -78,6 +101,7 @@ export default function App() {
 
 function Wizard() {
   const confirm = useConfirm();
+  const install = useInstallPrompt();
   const hash = useHash();
   const [participants, setParticipants] = useState<Participant[]>(storage.loadParticipants);
   const [settings, setSettings] = useState<Settings>(() => ({ ...defaultSettings, ...storage.loadSettings() }));
@@ -140,6 +164,7 @@ function Wizard() {
       rules: settings.rules,
       flip: settings.flip,
       cardType: settings.cardType,
+      logo: settings.logo,
     });
 
   const makeDraw = () => {
@@ -215,6 +240,7 @@ function Wizard() {
       rules: content.settings.rules,
       flip: content.settings.flip ?? 'long',
       cardType,
+      logo: content.settings.logo,
     });
   };
 
@@ -326,9 +352,16 @@ function Wizard() {
 
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-xs text-slate-500">
             <span>Alles blijft op deze computer. Er wordt niets doorgestuurd, behalve de mails die je zelf verstuurt.</span>
-            <a href="#/back-up" className="underline">
-              Back-up openen
-            </a>
+            <span className="flex flex-wrap items-center gap-4">
+              {install && (
+                <button type="button" className="underline" onClick={install}>
+                  📲 Installeer als app
+                </button>
+              )}
+              <a href="#/back-up" className="underline">
+                Back-up openen
+              </a>
+            </span>
           </footer>
 
           {backupOpen && draw && <BackupDialog content={{ settings, participants, draw, rules }} onClose={() => setBackupOpen(false)} />}
@@ -336,7 +369,7 @@ function Wizard() {
       )}
 
       {preparing && (
-        <div className="app fixed inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+        <div className="app fixed inset-x-0 bottom-4 mx-auto w-fit toast rounded-full px-4 py-2 text-sm shadow-lg">
           QR-codes worden gemaakt...
         </div>
       )}
