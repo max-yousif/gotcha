@@ -393,6 +393,22 @@ gotcha/
       blind blijft ondanks de map *Verzonden*. Standaardkeuze in stap 5.
 - [x] Keuze in stap 5: via Gmail, zelf per persoon (mail voorbereiden) of via Brevo.
 
+### Extra: eenvoudiger en overzichtelijker
+- [x] **Wizard in drie stappen** (Spel → Deelnemers → Verdelen) i.p.v. vijf blokken onder elkaar.
+- [x] Trekken gebeurt bij "Lootjes trekken →"; afdrukken en e-mail samen in stap 3.
+- [x] Namen typen of plakken in één tekstvak ("Anna Peeters, anna@gmail.com"); klaskolom enkel als nodig.
+- [x] Zelden gebruikte opties (omdraaien, testpagina, uitdeellijst) achter "Meer opties".
+- [x] E-mailinstellingen eenmalig, daarna ingeklapt; wachtwoord onthouden op deze computer.
+- [x] Eenvoudigere woorden: "lootjes" i.p.v. "ketting", "Ik doe zelf ook mee" i.p.v. "blinde modus".
+
+### Extra: inschrijflink, uitsluitingen, verlanglijstjes
+- [x] **Inschrijflink** via het Google-script: iedereen vult zelf naam en e-mail in (en
+      optioneel een verlanglijstje); de organisator haalt de inschrijvingen op. Sluit
+      vanzelf bij het trekken, wordt gewist bij een nieuw spel.
+- [x] **Uitsluitingen**: paren die elkaar niet trekken, "niemand uit de eigen klas".
+- [x] **Verlanglijstje** (optioneel) bij het doelwit: kaartje, onthulpagina, mail.
+- [x] Eigen bevestigingsvensters, ongedaan maken na verwijderen.
+
 ### Fase 4: Extra's
 - [ ] Uitsluitingen (+ "niet uit dezelfde klas") met duidelijke foutmelding.
 - [ ] Levenscodes tegen valse kills.

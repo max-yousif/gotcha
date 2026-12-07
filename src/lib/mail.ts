@@ -20,7 +20,10 @@ interface MailOptions {
   rules: string;
 }
 
-async function post(opts: MailOptions, messages: { to: string; name: string; target: string; targetKlas: string }[]): Promise<MailResult> {
+async function post(
+  opts: MailOptions,
+  messages: { to: string; name: string; target: string; targetKlas: string; targetWish?: string }[],
+): Promise<MailResult> {
   let res: Response;
   try {
     res = await fetch(`${opts.server.replace(/\/+$/, '')}/send`, {
@@ -45,6 +48,7 @@ export async function sendAssignments(opts: MailOptions, cards: readonly CardDat
       name: player.name,
       target: target.name,
       targetKlas: target.klas,
+      targetWish: target.wish?.trim() ?? '',
     }));
     const r = await post(opts, batch);
     total.sent.push(...r.sent);
@@ -93,6 +97,28 @@ interface GoogleOptions {
   password: string;
   eventName: string;
   theme: ThemeId;
+  /** spelregels of boodschap uit stap 1, verschijnt bij het doelwit na het openen van de link */
+  rules: string;
+}
+
+/** Langste link die het Google-script aanvaardt; scripts van vóór december 2026: 600. */
+const MAX_TOKEN = 1500;
+const OLD_SCRIPT_MAX_TOKEN = 600;
+
+async function googleToken(opts: GoogleOptions, p: string, t: string, k: string, w = ''): Promise<string> {
+  const token = await createRevealToken({
+    p,
+    t,
+    k,
+    e: opts.eventName,
+    th: opts.theme,
+    ...(w.trim() ? { w: w.trim() } : {}),
+    ...(opts.rules.trim() ? { r: opts.rules.trim() } : {}),
+  });
+  if (token.length > MAX_TOKEN) {
+    throw new MailServerError('De boodschap of het verlanglijstje is te lang om mee te sturen. Maak ze wat korter.');
+  }
+  return token;
 }
 
 /** Een Google-script-link ziet eruit als https://script.google.com/macros/s/.../exec */
@@ -100,7 +126,7 @@ export function looksLikeGoogleScriptUrl(url: string): boolean {
   return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\/?$/.test(url.trim());
 }
 
-async function callGoogle<T>(url: string, init?: RequestInit): Promise<T & { error?: string }> {
+export async function callGoogle<T>(url: string, init?: RequestInit): Promise<T & { error?: string }> {
   let res: Response;
   try {
     res = await fetch(url.trim(), init);
@@ -121,7 +147,15 @@ async function postGoogle(opts: GoogleOptions, messages: { to: string; name: str
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ password: opts.password, eventName: opts.eventName, theme: opts.theme, messages }),
   });
-  if (body.error) throw new MailServerError(body.error);
+  if (body.error) {
+    // Een ouder script weigert langere links (boodschap + verlanglijstje) met deze melding.
+    if (body.error.startsWith('Ongeldig e-mailadres, naam of link') && messages.some((m) => m.token.length > OLD_SCRIPT_MAX_TOKEN)) {
+      throw new MailServerError(
+        'Je Google-script is een oudere versie die geen lange boodschappen of verlanglijstjes aanvaardt. Werk het bij (zie de uitleg, "nieuwe versie") of maak de boodschap korter.',
+      );
+    }
+    throw new MailServerError(body.error);
+  }
   return { sent: body.sent ?? [], failed: body.failed ?? [] };
 }
 
@@ -133,7 +167,7 @@ export async function sendLinksViaGoogle(opts: GoogleOptions, cards: readonly Ca
       cards.slice(i, i + BATCH).map(async ({ player, target }) => ({
         to: player.email.trim(),
         name: player.name,
-        token: await createRevealToken({ p: player.name, t: target.name, k: target.klas, e: opts.eventName, th: opts.theme }),
+        token: await googleToken(opts, player.name, target.name, target.klas, target.wish),
       })),
     );
     const r = await postGoogle(opts, batch);
@@ -146,7 +180,7 @@ export async function sendLinksViaGoogle(opts: GoogleOptions, cards: readonly Ca
 
 /** Testmail via Gmail naar de organisator, met een verzonnen doelwit. */
 export async function sendGoogleTestMail(opts: GoogleOptions, to: string): Promise<MailResult> {
-  const token = await createRevealToken({ p: 'Organisator', t: 'Voorbeeld Doelwit', k: '', e: opts.eventName, th: opts.theme });
+  const token = await googleToken(opts, 'Organisator', 'Voorbeeld Doelwit', '');
   return postGoogle(opts, [{ to: to.trim(), name: 'Organisator', token }]);
 }
 

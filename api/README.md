@@ -63,7 +63,7 @@ Open dat adres in je browser. Je ziet:
 ## 5. Op de website
 
 Ga naar [de website](https://max-yousif.github.io/gotcha/), maak de trekking en vul bij
-**stap 5 "E-mail versturen"** in:
+**stap 3 (Verdelen)** → **Per e-mail** → **Via Brevo** in:
 - *Adres van je e-mailserver*: het adres uit stap 4,
 - *Organisatorwachtwoord*: het wachtwoord uit stap 3.
 

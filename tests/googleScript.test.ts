@@ -22,16 +22,35 @@ function load(password = 'geheim123', opts: { quota?: number; failFor?: string }
       sent.push(m);
     },
   };
+  const store = new Map<string, string>();
+  const PropertiesService = {
+    getScriptProperties: () => ({
+      getProperty: (k: string) => store.get(k) ?? null,
+      setProperty: (k: string, v: string) => void store.set(k, v),
+      deleteProperty: (k: string) => void store.delete(k),
+      getProperties: () => Object.fromEntries(store),
+    }),
+  };
+  const LockService = { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) };
+  let uuid = 0;
+  const Utilities = { getUuid: () => `uuid-${String(++uuid).padStart(8, '0')}` };
   const ContentService = {
     MimeType: { JSON: 'json' },
     createTextOutput: (text: string) => ({ text, setMimeType: () => ({ text }) }),
   };
-  const api = new Function('MailApp', 'ContentService', `${code}\nreturn { doGet, doPost };`)(MailApp, ContentService) as {
-    doGet: () => { text: string };
+  const api = new Function('MailApp', 'ContentService', 'PropertiesService', 'LockService', 'Utilities', `${code}\nreturn { doGet, doPost };`)(
+    MailApp,
+    ContentService,
+    PropertiesService,
+    LockService,
+    Utilities,
+  ) as {
+    doGet: (e?: unknown) => { text: string };
     doPost: (e: unknown) => { text: string };
   };
   const post = (body: unknown) => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(body) } }).text);
-  return { api, post, sent };
+  const get = (params?: Record<string, string>) => JSON.parse(api.doGet(params ? { parameter: params } : undefined).text);
+  return { api, post, get, sent, store };
 }
 
 const token = 'A'.repeat(40);
@@ -91,5 +110,67 @@ describe('Google-script (google/Code.gs)', () => {
   it('controlepagina', () => {
     expect(JSON.parse(load().api.doGet().text)).toMatchObject({ ok: true });
     expect(JSON.parse(load('verander-dit').api.doGet().text)).toMatchObject({ ok: false });
+  });
+});
+
+describe('inschrijvingen (google/Code.gs)', () => {
+  const lijst = 'abcdefgh12345678';
+  const signup = (extra: Record<string, unknown> = {}) => ({ action: 'inschrijven', lijst, name: 'Anna', email: 'anna@x.be', wish: 'Een boek', ...extra });
+
+  it('iedereen met de link kan zich inschrijven; ophalen vraagt het wachtwoord', () => {
+    const { post } = load();
+    const r = post(signup());
+    expect(r.ok).toBe(true);
+    expect(post(signup({ name: 'Bert', email: 'bert@x.be', wish: '' })).ok).toBe(true);
+    expect(post({ action: 'ophalen', lijst, password: 'fout' }).error).toBe('Het wachtwoord klopt niet.');
+    const lijstje = post({ action: 'ophalen', lijst, password: 'geheim123' });
+    expect(lijstje.inschrijvingen.map((i: { name: string; wish: string }) => [i.name, i.wish])).toEqual([
+      ['Anna', 'Een boek'],
+      ['Bert', ''],
+    ]);
+    expect(lijstje.inschrijvingen[0].id).toBe(r.id);
+  });
+
+  it('met het id kan je je inschrijving wijzigen in plaats van dubbel in te schrijven', () => {
+    const { post } = load();
+    const { id } = post(signup());
+    post(signup({ id, wish: 'Toch liever chocolade' }));
+    const { inschrijvingen } = post({ action: 'ophalen', lijst, password: 'geheim123' });
+    expect(inschrijvingen).toHaveLength(1);
+    expect(inschrijvingen[0].wish).toBe('Toch liever chocolade');
+  });
+
+  it('controleert naam en e-mailadres', () => {
+    const { post } = load();
+    expect(post(signup({ name: '' })).error).toBe('Vul je naam in.');
+    expect(post(signup({ email: 'geen-adres' })).error).toBe('Vul een geldig e-mailadres in.');
+    expect(post(signup({ lijst: 'kort' })).error).toBe('Ongeldige inschrijflink.');
+  });
+
+  it('gesloten inschrijving weigert nieuwe inschrijvingen', () => {
+    const { post, get } = load();
+    expect(get({ lijst }).open).toBe(true);
+    post({ action: 'sluiten', lijst, password: 'geheim123' });
+    expect(get({ lijst }).open).toBe(false);
+    expect(post(signup()).error).toContain('gesloten');
+    post({ action: 'openen', lijst, password: 'geheim123' });
+    expect(post(signup()).ok).toBe(true);
+  });
+
+  it('wissen ruimt de lijst op, andere lijsten blijven', () => {
+    const { post } = load();
+    post(signup());
+    post(signup({ lijst: 'andereLijst00001' }));
+    post({ action: 'wissen', lijst, password: 'geheim123' });
+    expect(post({ action: 'ophalen', lijst, password: 'geheim123' }).inschrijvingen).toHaveLength(0);
+    expect(post({ action: 'ophalen', lijst: 'andereLijst00001', password: 'geheim123' }).inschrijvingen).toHaveLength(1);
+  });
+
+  it('zonder gekozen wachtwoord kan niemand zich inschrijven', () => {
+    expect(load('verander-dit').post(signup()).error).toContain('nog niet afgewerkt');
+  });
+
+  it('de controlepagina meldt de versie (om oude scripts te herkennen)', () => {
+    expect(load().get().versie).toBe(2);
   });
 });

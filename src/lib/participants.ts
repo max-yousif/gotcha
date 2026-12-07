@@ -39,10 +39,14 @@ const HEADER_ALIASES: Record<Field, string[]> = {
   lastName: ['achternaam', 'familienaam', 'last name', 'lastname', 'surname'],
   klas: ['klas', 'klasgroep', 'groep', 'class', 'group'],
   email: ['email', 'e-mail', 'mail', 'emailadres', 'e-mailadres', 'email address'],
+  wish: ['verlanglijst', 'verlanglijstje', 'wens', 'wensen', 'wishlist', 'cadeau-idee', 'cadeau idee', 'cadeautip'],
 };
 
+/** Maximale lengte van een verlanglijstje (past op een kaartje en in een link). */
+export const WISH_MAX = 100;
+
 /** Kolommen die we kunnen inlezen. */
-export type Field = 'name' | 'firstName' | 'lastName' | 'klas' | 'email';
+export type Field = 'name' | 'firstName' | 'lastName' | 'klas' | 'email' | 'wish';
 
 /** Welke kolom (0, 1, 2, ...) bij welk veld hoort. */
 export type Mapping = Partial<Record<Field, number>>;
@@ -53,6 +57,7 @@ export const FIELD_LABELS: Record<Field, string> = {
   lastName: 'Achternaam',
   klas: 'Klas',
   email: 'E-mail',
+  wish: 'Verlanglijstje',
 };
 
 /** Zonder titelrij: naam, klas, e-mail. */
@@ -80,15 +85,18 @@ export function rowsToParticipants(rows: readonly (readonly string[])[], mapping
   return rows
     .map((row) => {
       const name = cell(row, 'name') || [cell(row, 'firstName'), cell(row, 'lastName')].filter(Boolean).join(' ');
-      return { name, klas: cell(row, 'klas'), email: cell(row, 'email') };
+      const wish = cell(row, 'wish').slice(0, WISH_MAX);
+      return { name, klas: cell(row, 'klas'), email: cell(row, 'email'), ...(wish ? { wish } : {}) };
     })
     .filter((p) => p.name !== '');
 }
 
 /**
- * Leest een lijst die uit Excel geplakt werd (kolommen gescheiden door tab of ;).
- * Met titelrij worden kolommen herkend (naam / voornaam + achternaam / klas / e-mail);
- * zonder titelrij is de volgorde: naam, klas, e-mail.
+ * Leest getypte of uit Excel geplakte namen, één persoon per regel.
+ * - Kolommen gescheiden door tab (Excel), ; of , (bv. "Anna Peeters, anna@gmail.com").
+ * - Met titelrij worden kolommen herkend (naam / voornaam + achternaam / klas / e-mail).
+ * - Zonder titelrij: een cel met @ is het e-mailadres, de eerste andere cel de naam,
+ *   de tweede de klas. De volgorde maakt dus niet uit.
  */
 export function parsePastedList(text: string): Omit<Participant, 'id'>[] {
   const lines = text
@@ -97,9 +105,18 @@ export function parsePastedList(text: string): Omit<Participant, 'id'>[] {
     .filter((line) => line.trim() !== '');
   if (lines.length === 0) return [];
 
-  const sep = lines.some((l) => l.includes('\t')) ? '\t' : ';';
+  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) ? ';' : ',';
   const rows = lines.map((l) => l.split(sep).map((c) => c.trim()));
 
   const header = detectHeader(rows[0]);
-  return rowsToParticipants(header ? rows.slice(1) : rows, header ?? DEFAULT_MAPPING);
+  if (header) return rowsToParticipants(rows.slice(1), header);
+
+  return rows
+    .map((row) => {
+      const cells = row.filter((c) => c !== '');
+      const email = cells.find((c) => c.includes('@')) ?? '';
+      const [name = '', klas = ''] = cells.filter((c) => c !== email);
+      return { name, klas, email };
+    })
+    .filter((p) => p.name !== '');
 }

@@ -19,6 +19,7 @@ function buildMail(c) {
     `Hallo ${c.name},`,
     "",
     `${t.intro}: ${target}`,
+    ...c.targetWish ? [`Verlanglijstje: ${c.targetWish}`] : [],
     "",
     "Vertel het aan niemand!",
     ...c.rules.trim() ? ["", `Spelregels: ${c.rules.trim()}`] : [],
@@ -37,6 +38,7 @@ function buildMail(c) {
 <p style="margin:0;color:#475569">${e(t.intro)}</p>
 <p style="font-size:28px;font-weight:bold;margin:8px 0 0;color:${t.color}">${e(c.target)}</p>
 ${c.targetKlas ? `<p style="font-size:16px;font-weight:bold;margin:4px 0 0;color:#334155">${e(c.targetKlas)}</p>` : ""}
+${c.targetWish ? `<p style="font-size:14px;margin:16px 0 0;color:#334155">\u{1F381} Verlanglijstje: ${e(c.targetWish)}</p>` : ""}
 <p style="margin:24px 0 0;font-weight:bold">Vertel het aan niemand!</p>
 ${c.rules.trim() ? `<p style="margin:16px 0 0;font-size:13px;color:#475569;text-align:left">${e(c.rules.trim())}</p>` : ""}
 </td></tr></table>
@@ -84,7 +86,8 @@ function validate(body) {
     to: str(m?.to, 254),
     name: str(m?.name, 100),
     target: str(m?.target, 100),
-    targetKlas: str(m?.targetKlas, 30)
+    targetKlas: str(m?.targetKlas, 30),
+    targetWish: str(m?.targetWish, 100)
   }));
   if (messages.some((m) => !EMAIL_RE.test(m.to) || !m.name || !m.target)) return "Ongeldig e-mailadres of lege naam.";
   return {

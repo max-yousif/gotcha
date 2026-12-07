@@ -1,5 +1,5 @@
 import { fromBase64, toBase64 } from './base64';
-import type { Draw, Participant, Settings } from './types';
+import type { Draw, DrawRules, Participant, Settings } from './types';
 
 const KEYS = {
   participants: 'gotcha.participants',
@@ -7,6 +7,7 @@ const KEYS = {
   draw: 'gotcha.draw',
   drawKey: 'gotcha.drawKey',
   sent: 'gotcha.sent',
+  rules: 'gotcha.rules',
 } as const;
 
 function read<T>(key: string): T | null {
@@ -31,6 +32,9 @@ export const loadParticipants = () => read<Participant[]>(KEYS.participants) ?? 
 export const saveParticipants = (p: Participant[]) => write(KEYS.participants, p);
 
 export const loadSettings = () => read<Settings>(KEYS.settings);
+
+export const loadRules = () => read<DrawRules>(KEYS.rules);
+export const saveRules = (r: DrawRules) => write(KEYS.rules, r);
 export const saveSettings = (s: Settings) => write(KEYS.settings, s);
 
 /** Wie al een e-mail kreeg voor een bepaalde trekking (enkel id's, geen doelwitten). */

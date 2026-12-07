@@ -10,6 +10,8 @@ export interface MailContent {
   name: string;
   target: string;
   targetKlas: string;
+  /** verlanglijstje van het doelwit (optioneel) */
+  targetWish?: string;
 }
 
 const THEMES: Record<ThemeId, { emoji: string; label: string; intro: string; color: string }> = {
@@ -34,6 +36,7 @@ export function buildMail(c: MailContent): { subject: string; html: string; text
     `Hallo ${c.name},`,
     '',
     `${t.intro}: ${target}`,
+    ...(c.targetWish ? [`Verlanglijstje: ${c.targetWish}`] : []),
     '',
     'Vertel het aan niemand!',
     ...(c.rules.trim() ? ['', `Spelregels: ${c.rules.trim()}`] : []),
@@ -53,6 +56,7 @@ export function buildMail(c: MailContent): { subject: string; html: string; text
 <p style="margin:0;color:#475569">${e(t.intro)}</p>
 <p style="font-size:28px;font-weight:bold;margin:8px 0 0;color:${t.color}">${e(c.target)}</p>
 ${c.targetKlas ? `<p style="font-size:16px;font-weight:bold;margin:4px 0 0;color:#334155">${e(c.targetKlas)}</p>` : ''}
+${c.targetWish ? `<p style="font-size:14px;margin:16px 0 0;color:#334155">🎁 Verlanglijstje: ${e(c.targetWish)}</p>` : ''}
 <p style="margin:24px 0 0;font-weight:bold">Vertel het aan niemand!</p>
 ${c.rules.trim() ? `<p style="margin:16px 0 0;font-size:13px;color:#475569;text-align:left">${e(c.rules.trim())}</p>` : ''}
 </td></tr></table>

@@ -24,7 +24,7 @@ export interface SendRequest {
   eventName: string;
   theme: ThemeId;
   rules: string;
-  messages: { to: string; name: string; target: string; targetKlas: string }[];
+  messages: { to: string; name: string; target: string; targetKlas: string; targetWish?: string }[];
 }
 
 export interface SendResponse {
@@ -77,6 +77,7 @@ export function validate(body: unknown): SendRequest | string {
     name: str(m?.name, 100),
     target: str(m?.target, 100),
     targetKlas: str(m?.targetKlas, 30),
+    targetWish: str(m?.targetWish, 100),
   }));
   if (messages.some((m) => !EMAIL_RE.test(m.to) || !m.name || !m.target)) return 'Ongeldig e-mailadres of lege naam.';
   return {

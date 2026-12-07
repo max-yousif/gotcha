@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { compareByKlasAndName } from '../lib/participants';
 import { cardsFromDraw } from '../lib/printing';
 import { openBackup, type BackupContent } from '../lib/sealedBackup';
 import { THEMES } from '../lib/themes';
 import type { CardType } from '../lib/types';
 import type { CardData } from './PrintArea';
+import { useConfirm } from './confirm';
 import { Button, inputClass, Notice, Section } from './ui';
 
 interface Props {
@@ -22,6 +22,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
   const [search, setSearch] = useState('');
   const [revealed, setRevealed] = useState<string | null>(null);
   const [cardType, setCardType] = useState<CardType>('names');
+  const confirm = useConfirm();
 
   const unlock = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +42,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
   };
 
   const cards = useMemo(
-    () => (content ? cardsFromDraw(content.draw, content.participants).sort((a, b) => compareByKlasAndName(a.player, b.player)) : []),
+    () => (content ? cardsFromDraw(content.draw, content.participants) : []),
     [content],
   );
   const q = search.trim().toLocaleLowerCase('nl');
@@ -56,7 +57,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
       <h1 className="text-3xl font-bold tracking-tight">🔒 Back-up openen</h1>
 
       {!content ? (
-        <Section step={1} title="Bestand en wachtwoord">
+        <Section title="Bestand en wachtwoord">
           <form onSubmit={unlock} className="space-y-4">
             <p className="text-sm text-slate-700">
               Kies het back-upbestand (<code>.gotcha</code>) en typ het wachtwoord dat je bij het maken koos.
@@ -89,7 +90,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
               {new Date(content.draw.createdAt).toLocaleString('nl-BE', { dateStyle: 'long', timeStyle: 'short' })}.
             </Notice>
 
-            <Section step={1} title="Kaartje opnieuw afdrukken">
+            <Section title="Kaartje opnieuw afdrukken">
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <input className={`${inputClass} max-w-xs`} placeholder="Zoek een naam of klas" value={search} onChange={(e) => setSearch(e.target.value)} />
                 <select className={`${inputClass} sm:max-w-xs`} value={cardType} onChange={(e) => setCardType(e.target.value as CardType)}>
@@ -134,14 +135,17 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
               </div>
             </Section>
 
-            <Section step={2} title="Herstellen op deze computer">
+            <Section title="Herstellen op deze computer">
               <p className="mb-3 text-sm text-slate-700">
                 Zet de deelnemers en de trekking terug op deze computer, bv. als de organisator een andere computer gebruikt.
                 De gegevens die hier nu staan, worden vervangen.
               </p>
               <Button
                 variant="danger"
-                onClick={() => confirm('De huidige gegevens op deze computer vervangen door de back-up?') && onRestore(content)}
+                onClick={async () =>
+                  (await confirm('De huidige gegevens op deze computer vervangen door de back-up?', { confirmLabel: 'Herstellen', danger: true })) &&
+                  onRestore(content)
+                }
               >
                 Herstel op deze computer
               </Button>
