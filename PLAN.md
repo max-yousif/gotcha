@@ -401,6 +401,14 @@ gotcha/
 - [x] E-mailinstellingen eenmalig, daarna ingeklapt; wachtwoord onthouden op deze computer.
 - [x] Eenvoudigere woorden: "lootjes" i.p.v. "ketting", "Ik doe zelf ook mee" i.p.v. "blinde modus".
 
+### Extra: inschrijflink, uitsluitingen, verlanglijstjes
+- [x] **Inschrijflink** via het Google-script: iedereen vult zelf naam en e-mail in (en
+      optioneel een verlanglijstje); de organisator haalt de inschrijvingen op. Sluit
+      vanzelf bij het trekken, wordt gewist bij een nieuw spel.
+- [x] **Uitsluitingen**: paren die elkaar niet trekken, "niemand uit de eigen klas".
+- [x] **Verlanglijstje** (optioneel) bij het doelwit: kaartje, onthulpagina, mail.
+- [x] Eigen bevestigingsvensters, ongedaan maken na verwijderen.
+
 ### Fase 4: Extra's
 - [ ] Uitsluitingen (+ "niet uit dezelfde klas") met duidelijke foutmelding.
 - [ ] Levenscodes tegen valse kills.

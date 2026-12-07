@@ -17,6 +17,9 @@ import type { BackupContent } from './lib/sealedBackup';
 import * as storage from './lib/storage';
 import { THEMES } from './lib/themes';
 import { REVEAL_PREFIX } from './lib/token';
+import { loadPassword } from './lib/password';
+import { clearSignups, setSignupOpen, SIGNUP_PREFIX } from './lib/signup';
+import SignupPage from './components/SignupPage';
 import { usesQr, type CardType, type Draw, type DrawRules, type Participant, type Settings } from './lib/types';
 
 const defaultSettings: Settings = {
@@ -149,6 +152,10 @@ function Wizard() {
       setDrawError(null);
       setDraw(next);
       void storage.saveDraw(next);
+      // Inschrijving sluiten: wie zich nu nog inschrijft, zit niet in de trekking.
+      if (settings.signupList && settings.googleScriptUrl && loadPassword()) {
+        setSignupOpen(settings.googleScriptUrl, loadPassword(), settings.signupList, false).catch(() => {});
+      }
     } catch (e) {
       if (!(e instanceof ImpossibleDrawError)) throw e;
       setDrawError(e.message);
@@ -174,6 +181,10 @@ function Wizard() {
       danger: true,
     });
     if (!ok) return;
+    // Inschrijvingen van het vorige spel opruimen in het Google-script (als dat lukt).
+    if (settings.signupList && settings.googleScriptUrl && loadPassword()) {
+      clearSignups(settings.googleScriptUrl, loadPassword(), settings.signupList).catch(() => {});
+    }
     storage.clearAll();
     setParticipants([]);
     setRules(NO_RULES);
@@ -209,6 +220,9 @@ function Wizard() {
 
   if (hash.startsWith(REVEAL_PREFIX)) {
     return <RevealPage token={hash.slice(REVEAL_PREFIX.length)} />;
+  }
+  if (hash.startsWith(SIGNUP_PREFIX)) {
+    return <SignupPage token={hash.slice(SIGNUP_PREFIX.length)} />;
   }
 
   return (
@@ -271,6 +285,8 @@ function Wizard() {
                 rules={rules}
                 onRulesChange={setRules}
                 wishes={settings.theme !== 'gotcha'}
+                settings={settings}
+                onSettingsChange={setSettings}
               />
             )}
             {step === 3 && (

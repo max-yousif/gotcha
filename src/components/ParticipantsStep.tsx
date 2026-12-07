@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { findDuplicates, isValidEmail, newId, parsePastedList, WISH_MAX } from '../lib/participants';
-import type { DrawRules, Participant } from '../lib/types';
+import type { DrawRules, Participant, Settings } from '../lib/types';
 import { useConfirm } from './confirm';
 import ImportDialog from './ImportDialog';
 import RulesEditor from './RulesEditor';
+import SignupPanel from './SignupPanel';
 import { Button, inputClass, Notice, Section } from './ui';
 
 interface Props {
@@ -14,13 +15,15 @@ interface Props {
   onRulesChange: (r: DrawRules) => void;
   /** Verlanglijstjes aanbieden (Secret Santa / Valentine). */
   wishes: boolean;
+  settings: Settings;
+  onSettingsChange: (s: Settings) => void;
 }
 
 const cell =
   'w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm hover:border-slate-200 focus:border-[var(--accent)] focus:bg-white focus:outline-none';
 
 /** Stap 2: namen toevoegen (typen, plakken of Excel) en de lijst nakijken. */
-export default function ParticipantsStep({ participants, onChange, playing, rules, onRulesChange, wishes }: Props) {
+export default function ParticipantsStep({ participants, onChange, playing, rules, onRulesChange, wishes, settings, onSettingsChange }: Props) {
   const [text, setText] = useState('');
   const [added, setAdded] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -104,6 +107,10 @@ export default function ParticipantsStep({ participants, onChange, playing, rule
         </div>
       </div>
 
+      <div className="mt-4">
+        <SignupPanel participants={participants} onParticipantsChange={onChange} settings={settings} onSettingsChange={onSettingsChange} />
+      </div>
+
       {importOpen && (
         <ImportDialog
           onImport={(people, mode) => {
@@ -132,41 +139,42 @@ export default function ParticipantsStep({ participants, onChange, playing, rule
             {participants.map((p, i) => {
               const badEmail = p.email.trim() !== '' && !isValidEmail(p.email);
               return (
-                <li
-                  key={p.id}
-                  className={`grid grid-cols-[1fr_auto] items-center gap-x-1 px-2 py-1 ${
-                    showKlas ? 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_auto]' : 'sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto]'
-                  } ${duplicates.has(p.id) ? 'bg-amber-50' : ''}`}
-                >
-                  <input className={`${cell} font-medium`} value={p.name} onChange={(e) => update(p.id, 'name', e.target.value)} aria-label={`Naam ${i + 1}`} />
+                <li key={p.id} className={`flex items-start gap-1 px-2 py-1 ${duplicates.has(p.id) ? 'bg-amber-50' : ''}`}>
+                  <div
+                    className={`grid min-w-0 grow grid-cols-1 gap-x-1 ${
+                      showKlas ? 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]' : 'sm:grid-cols-2'
+                    }`}
+                  >
+                    <input className={`${cell} font-medium`} value={p.name} onChange={(e) => update(p.id, 'name', e.target.value)} aria-label={`Naam ${i + 1}`} />
+                    {showKlas && (
+                      <input className={`${cell} hidden sm:block`} value={p.klas} placeholder="klas" onChange={(e) => update(p.id, 'klas', e.target.value)} aria-label={`Klas ${i + 1}`} />
+                    )}
+                    <input
+                      className={`${cell} text-slate-600 ${badEmail ? 'bg-red-50 text-red-700' : ''}`}
+                      value={p.email}
+                      placeholder="e-mail (optioneel)"
+                      onChange={(e) => update(p.id, 'email', e.target.value)}
+                      aria-label={`E-mail ${i + 1}`}
+                    />
+                    {showWish && (
+                      <input
+                        className={`${cell} text-slate-600 sm:col-span-full`}
+                        value={p.wish ?? ''}
+                        maxLength={WISH_MAX}
+                        placeholder="🎁 verlanglijstje (optioneel)"
+                        onChange={(e) => update(p.id, 'wish', e.target.value)}
+                        aria-label={`Verlanglijstje ${i + 1}`}
+                      />
+                    )}
+                  </div>
                   <button
                     type="button"
-                    className="row-span-2 rounded-md px-2 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:order-last sm:row-span-1"
+                    className="shrink-0 rounded-md px-2 py-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                     onClick={() => remove(p)}
                     aria-label={`${p.name} verwijderen`}
                   >
                     ✕
                   </button>
-                  {showKlas && (
-                    <input className={`${cell} hidden sm:block`} value={p.klas} placeholder="klas" onChange={(e) => update(p.id, 'klas', e.target.value)} aria-label={`Klas ${i + 1}`} />
-                  )}
-                  <input
-                    className={`${cell} text-slate-600 ${badEmail ? 'bg-red-50 text-red-700' : ''}`}
-                    value={p.email}
-                    placeholder="e-mail (optioneel)"
-                    onChange={(e) => update(p.id, 'email', e.target.value)}
-                    aria-label={`E-mail ${i + 1}`}
-                  />
-                  {showWish && (
-                    <input
-                      className={`${cell} col-span-full text-slate-600`}
-                      value={p.wish ?? ''}
-                      maxLength={WISH_MAX}
-                      placeholder="🎁 verlanglijstje (optioneel)"
-                      onChange={(e) => update(p.id, 'wish', e.target.value)}
-                      aria-label={`Verlanglijstje ${i + 1}`}
-                    />
-                  )}
                 </li>
               );
             })}

@@ -5,6 +5,8 @@ export interface Participant {
   email: string;
   /** Verlanglijstje (optioneel), te zien voor wie deze persoon trekt. */
   wish?: string;
+  /** Id van de inschrijving als deze persoon zich zelf inschreef. */
+  signupId?: string;
 }
 
 export type ThemeId = 'gotcha' | 'santa' | 'valentine';
@@ -26,6 +28,12 @@ export interface Settings {
   googleScriptUrl: string;
   /** Adres van de e-mailserver (Cloudflare Worker), bv. https://gotcha-mail.naam.workers.dev */
   mailServer: string;
+  /** Inschrijflink: id van de lijst in het Google-script (per spel). */
+  signupList?: string;
+  /** Inschrijvingen die al eens opgehaald werden (zodat verwijderde niet terugkomen). */
+  seenSignups?: string[];
+  /** Vraag bij de inschrijving ook een verlanglijstje (standaard niet). */
+  askWishes?: boolean;
 }
 
 /**

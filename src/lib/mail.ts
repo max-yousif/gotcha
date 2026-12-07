@@ -126,7 +126,7 @@ export function looksLikeGoogleScriptUrl(url: string): boolean {
   return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\/?$/.test(url.trim());
 }
 
-async function callGoogle<T>(url: string, init?: RequestInit): Promise<T & { error?: string }> {
+export async function callGoogle<T>(url: string, init?: RequestInit): Promise<T & { error?: string }> {
   let res: Response;
   try {
     res = await fetch(url.trim(), init);

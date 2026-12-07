@@ -12,6 +12,7 @@ import {
   type MailResult,
 } from '../lib/mail';
 import { compareByKlasAndName, isValidEmail } from '../lib/participants';
+import { loadPassword, savePassword } from '../lib/password';
 import { makeQrUrls } from '../lib/printing';
 import * as storage from '../lib/storage';
 import type { Draw, MailMethod, Settings } from '../lib/types';
@@ -29,15 +30,6 @@ interface Props {
 }
 
 const DOCS = 'https://github.com/max-yousif/gotcha/blob/main';
-const PASSWORD_KEY = 'gotcha.mailPassword';
-
-function loadPassword(): string {
-  try {
-    return localStorage.getItem(PASSWORD_KEY) ?? sessionStorage.getItem(PASSWORD_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
 
 const METHOD_LABEL: Record<MailMethod, string> = {
   google: 'via je Gmail',
@@ -65,13 +57,7 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
     setFailed(new Map());
   }, [draw]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(PASSWORD_KEY, password);
-    } catch {
-      // geen opslag: dan typ je het wachtwoord gewoon opnieuw
-    }
-  }, [password]);
+  useEffect(() => savePassword(password), [password]);
 
   // Altijd per klas en naam, nooit in kettingvolgorde (zie cardsFromDraw). Dit bepaalt ook de
   // volgorde waarin de mails vertrekken, en dus de volgorde in de map Verzonden.

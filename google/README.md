@@ -48,13 +48,29 @@ Plak de URL in je browser. Je ziet:
 
 ## 4. Op de website
 
-Ga naar [de website](https://max-yousif.github.io/gotcha/), maak de trekking en kies bij
-**stap 5 "E-mail versturen"** voor **Via je eigen Gmail**. Vul in:
+Ga naar [de website](https://max-yousif.github.io/gotcha/), trek de lootjes en kies bij
+**stap 3 (Verdelen)** voor **Per e-mail** → **Via je Gmail**. Vul in:
 - *Link van je Google-script*: de URL uit stap 2.8,
-- *Wachtwoord uit het script*: het wachtwoord uit stap 1.5.
+- *Wachtwoord*: het wachtwoord uit stap 1.5.
 
 Stuur eerst een **testmail** naar jezelf en klik in die testmail wel op de knop: het
 doelwit is verzonnen ("Voorbeeld Doelwit"). Werkt dat, verstuur dan naar iedereen.
+
+## Inschrijflink: iedereen schrijft zich zelf in
+
+Met hetzelfde script kan iedereen zich zelf inschrijven, zodat jij geen namen en
+e-mailadressen moet overtypen.
+
+1. Ga op de website naar **stap 2 (Deelnemers)** → **Of laat iedereen zich zelf inschrijven**.
+2. Vul de link van je Google-script en je wachtwoord in (als dat nog niet gebeurde).
+3. Kies of je ook een **verlanglijstje** vraagt (optioneel, standaard niet).
+4. Kopieer de **inschrijflink** en zet ze in de groepschat.
+5. Iedereen vult naam en e-mailadres in. Jij klikt op **Inschrijvingen ophalen**: ze
+   verschijnen in je lijst. Wie zich vergist, kan zijn inschrijving zelf wijzigen.
+6. Trek de lootjes. De inschrijving sluit dan vanzelf.
+
+De inschrijvingen worden bewaard in je Google-script (in je eigen Google-account) en
+gewist zodra je op de website op **Nieuw spel** klikt.
 
 ## Goed om te weten
 
@@ -63,9 +79,14 @@ doelwit is verzonnen ("Voorbeeld Doelwit"). Werkt dat, verstuur dan naar iederee
 - De afzender is je eigen Gmail-adres; als naam staat de naam van het spel.
 - Het script kan enkel mails sturen met een link naar de Gotcha-website, en enkel met het
   juiste wachtwoord. Niemand kan het gebruiken om andere mails uit jouw naam te sturen.
-- Het script bewaart niets.
+- Het script bewaart enkel de inschrijvingen (naam, e-mail, eventueel verlanglijstje), nooit
+  wie wie heeft.
 
 ## Wachtwoord wijzigen of nieuwe versie van het script
+
+Heb je het script vóór december 2026 gemaakt? Werk het dan bij om de inschrijflink en
+lange boodschappen te kunnen gebruiken: plak de nieuwe code (stap 1.3 en 1.4), vul je
+wachtwoord opnieuw in (stap 1.5) en volg dan deze stappen.
 
 1. Pas de code aan (bv. het wachtwoord) en sla op.
 2. **Implementeren** → **Implementaties beheren** → het **potlood** (bewerken).
