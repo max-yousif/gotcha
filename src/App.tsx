@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import BackupDialog from './components/BackupDialog';
 import BackupPage from './components/BackupPage';
-import DrawSection from './components/DrawSection';
-import EmailSection from './components/EmailSection';
-import ParticipantsSection from './components/ParticipantsSection';
+import DistributeStep from './components/DistributeStep';
+import GameStep from './components/GameStep';
+import ParticipantsStep from './components/ParticipantsStep';
 import PrintArea, { type CardData, type PrintJob, type PrintRequest } from './components/PrintArea';
-import PrintSection from './components/PrintSection';
 import RevealPage from './components/RevealPage';
-import SettingsSection from './components/SettingsSection';
 import { Button } from './components/ui';
 import { createChain } from './lib/chain';
 import { downloadOverview } from './lib/importFile';
@@ -38,6 +36,22 @@ function drawMatches(draw: Draw | null, participants: Participant[]): boolean {
   return draw.order.every((id) => ids.has(id));
 }
 
+type Step = 1 | 2 | 3;
+const STEPS: { n: Step; label: string }[] = [
+  { n: 1, label: 'Spel' },
+  { n: 2, label: 'Deelnemers' },
+  { n: 3, label: 'Verdelen' },
+];
+
+function loadStep(): Step {
+  try {
+    const n = Number(localStorage.getItem('gotcha.step'));
+    return n === 2 || n === 3 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+
 function useHash(): string {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -53,6 +67,7 @@ export default function App() {
   const [participants, setParticipants] = useState<Participant[]>(storage.loadParticipants);
   const [settings, setSettings] = useState<Settings>(() => ({ ...defaultSettings, ...storage.loadSettings() }));
   const [draw, setDraw] = useState<Draw | null>(null);
+  const [step, setStep] = useState<Step>(loadStep);
   const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -63,12 +78,25 @@ export default function App() {
   useEffect(() => storage.saveParticipants(participants), [participants]);
   useEffect(() => storage.saveSettings(settings), [settings]);
   useEffect(() => {
+    try {
+      localStorage.setItem('gotcha.step', String(step));
+    } catch {
+      // geen opslag: dan start je gewoon bij stap 1
+    }
+  }, [step]);
+  useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme, hash]);
 
   const drawValid = drawMatches(draw, participants);
   const theme = THEMES[settings.theme];
   const cards = useMemo<CardData[]>(() => (draw && drawValid ? cardsFromDraw(draw, participants) : []), [draw, drawValid, participants]);
+  const canDistribute = participants.length >= 2;
+
+  const go = (n: Step) => {
+    setStep(n);
+    window.scrollTo({ top: 0 });
+  };
 
   const print = async (request: PrintRequest) => {
     setPreparing(true);
@@ -84,7 +112,7 @@ export default function App() {
     window.print();
   };
 
-  const printJob = (job: PrintJob, onlyWithoutEmail = false) =>
+  const printJob = (job: PrintJob, onlyWithoutEmail: boolean) =>
     void print({
       job,
       cards: onlyWithoutEmail ? cards.filter((c) => !c.player.email.trim()) : cards,
@@ -102,6 +130,12 @@ export default function App() {
     void storage.saveDraw(next);
   };
 
+  /** Van stap 2 naar 3: trekken als dat nog niet gebeurde. */
+  const toDistribute = () => {
+    if (!draw) makeDraw();
+    go(3);
+  };
+
   const exportOverview = () => {
     if (!draw) return;
     const order = new Map(draw.order.map((id, i) => [id, i]));
@@ -109,12 +143,13 @@ export default function App() {
     void downloadOverview(`${settings.eventName || 'gotcha'} overzicht.xlsx`, rows);
   };
 
-  const clearAll = () => {
-    if (!confirm('Alle deelnemers, instellingen en de trekking wissen van deze computer?')) return;
+  const newGame = () => {
+    if (!confirm('Een nieuw spel starten? Alle deelnemers en de huidige trekking worden gewist van deze computer.')) return;
     storage.clearAll();
     setParticipants([]);
-    setSettings(defaultSettings);
+    setSettings({ ...defaultSettings, mailMethod: settings.mailMethod, googleScriptUrl: settings.googleScriptUrl, mailServer: settings.mailServer });
     setDraw(null);
+    go(1);
   };
 
   const restore = (content: BackupContent) => {
@@ -122,6 +157,7 @@ export default function App() {
     setSettings({ ...defaultSettings, ...content.settings });
     setDraw(content.draw);
     void storage.saveDraw(content.draw);
+    setStep(3);
     location.hash = '#/';
   };
 
@@ -148,56 +184,96 @@ export default function App() {
       {hash === '#/back-up' ? (
         <BackupPage onPrintCard={printFromBackup} onRestore={restore} />
       ) : (
-        <div className="app mx-auto max-w-4xl space-y-5 px-4 py-8 sm:py-12">
-          <header className="mb-2">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              {theme.emoji} {theme.label}
-            </h1>
-            <p className="mt-2 text-slate-600">
-              Geef de deelnemers in, maak één geheime ketting en druk de kaartjes af. Iedereen krijgt één persoon, en wie
-              iemand uitschakelt, neemt diens doelwit over tot er één winnaar is.
-            </p>
+        <div className="app mx-auto max-w-3xl px-4 py-6 sm:py-10">
+          <header className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                {theme.emoji} {settings.eventName || theme.label}
+              </h1>
+              <p className="mt-1 text-slate-600">{theme.tagline}</p>
+            </div>
+            <Button variant="ghost" onClick={newGame} className="shrink-0">
+              Nieuw spel
+            </Button>
           </header>
 
-          <SettingsSection settings={settings} onChange={setSettings} />
-          <ParticipantsSection participants={participants} onChange={setParticipants} playing={settings.playing} />
-          <DrawSection
-            participants={participants}
-            draw={draw}
-            drawValid={drawValid}
-            playing={settings.playing}
-            onDraw={makeDraw}
-            onBackup={() => setBackupOpen(true)}
-            onExport={exportOverview}
-          />
-          <PrintSection
-            count={cards.length}
-            ready={drawValid}
-            flip={settings.flip}
-            onFlipChange={(flip) => setSettings({ ...settings, flip })}
-            cardType={settings.cardType}
-            onCardTypeChange={(cardType) => setSettings({ ...settings, cardType })}
-            onPrint={printJob}
-            playing={settings.playing}
-            withoutEmailCount={cards.filter((c) => !c.player.email.trim()).length}
-          />
-          <EmailSection step={5} cards={cards} draw={draw} ready={drawValid} settings={settings} onSettingsChange={setSettings} />
+          <nav aria-label="Stappen" className="mb-5">
+            <ol className="flex gap-2 sm:grid sm:grid-cols-3">
+              {STEPS.map((s) => {
+                const enabled = s.n < 3 || canDistribute;
+                const current = s.n === step;
+                const done = s.n < step;
+                return (
+                  <li key={s.n} className={current ? 'min-w-0 flex-1' : ''}>
+                    <button
+                      type="button"
+                      onClick={() => (s.n === 3 ? toDistribute() : go(s.n))}
+                      disabled={!enabled}
+                      aria-current={current ? 'step' : undefined}
+                      className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                        current ? 'bg-[var(--accent)] text-white' : 'bg-white text-slate-700 shadow-sm hover:bg-slate-50'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                          current ? 'bg-white/25' : done ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100'
+                        }`}
+                      >
+                        {done ? '✓' : s.n}
+                      </span>
+                      <span className={`truncate ${current ? '' : 'hidden sm:inline'}`}>{s.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-          <footer className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-slate-500">
-            <span>Alle gegevens blijven op deze computer; er wordt niets doorgestuurd.</span>
-            <span className="flex flex-wrap items-center gap-3">
-              <a href="#/back-up" className="underline">
-                Back-up openen
-              </a>
-              <Button variant="danger" onClick={clearAll}>
-                Wis alle gegevens
-              </Button>
-            </span>
+          <main className="space-y-5">
+            {step === 1 && <GameStep settings={settings} onChange={setSettings} />}
+            {step === 2 && <ParticipantsStep participants={participants} onChange={setParticipants} playing={settings.playing} />}
+            {step === 3 && (
+              <DistributeStep
+                participants={participants}
+                cards={cards}
+                draw={draw}
+                drawValid={drawValid}
+                settings={settings}
+                onSettingsChange={setSettings}
+                onDraw={makeDraw}
+                onPrint={printJob}
+                onBackup={() => setBackupOpen(true)}
+                onExport={exportOverview}
+              />
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+              {step > 1 ? (
+                <Button onClick={() => go((step - 1) as Step)}>← Terug</Button>
+              ) : (
+                <span />
+              )}
+              {step === 1 && (
+                <Button variant="primary" onClick={() => go(2)} className="px-6 py-3 text-base">
+                  Volgende: deelnemers →
+                </Button>
+              )}
+              {step === 2 && (
+                <Button variant="primary" onClick={toDistribute} disabled={!canDistribute} className="px-6 py-3 text-base">
+                  {draw ? 'Volgende: verdelen →' : '🎲 Lootjes trekken →'}
+                </Button>
+              )}
+            </div>
+          </main>
+
+          <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-xs text-slate-500">
+            <span>Alles blijft op deze computer. Er wordt niets doorgestuurd, behalve de mails die je zelf verstuurt.</span>
+            <a href="#/back-up" className="underline">
+              Back-up openen
+            </a>
           </footer>
 
-          {backupOpen && draw && (
-            <BackupDialog content={{ settings, participants, draw }} onClose={() => setBackupOpen(false)} />
-          )}
+          {backupOpen && draw && <BackupDialog content={{ settings, participants, draw }} onClose={() => setBackupOpen(false)} />}
         </div>
       )}
 

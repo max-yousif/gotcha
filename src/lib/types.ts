@@ -16,7 +16,9 @@ export interface Settings {
   /** Wat er op de achterkant van een kaartje staat. */
   cardType: CardType;
   flip: Flip;
-  /** Hoe de e-mails vertrekken (stap 5). */
+  /** Laatst gekozen manier van verdelen in stap 3 (leeg = automatisch). */
+  delivery?: Delivery;
+  /** Hoe de e-mails vertrekken. */
   mailMethod: MailMethod;
   /** Link van het Google-script (web-app), eindigt op /exec. */
   googleScriptUrl: string;
@@ -30,6 +32,8 @@ export interface Settings {
  * brevo: naam van het doelwit in de mail, via Brevo + Cloudflare.
  */
 export type MailMethod = 'google' | 'manual' | 'brevo';
+
+export type Delivery = 'cards' | 'email';
 
 /**
  * names: het doelwit staat op de achterkant.

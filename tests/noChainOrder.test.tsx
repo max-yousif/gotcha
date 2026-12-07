@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import EmailSection from '../src/components/EmailSection';
+import EmailPanel from '../src/components/EmailPanel';
 import type { CardData } from '../src/components/PrintArea';
 import { targetsFromChain } from '../src/lib/chain';
 import { cardsFromDraw } from '../src/lib/printing';
@@ -42,10 +42,10 @@ describe('de kettingvolgorde is nergens te zien', () => {
     const byId = new Map(people.map((p) => [p.id, p]));
     const inChainOrder: CardData[] = draw.order.map((id) => ({ player: byId.get(id)!, target: byId.get(t.get(id)!)! }));
     const { container } = render(
-      <EmailSection step={5} cards={inChainOrder} draw={draw} ready settings={settings} onSettingsChange={() => {}} />,
+      <EmailPanel cards={inChainOrder} draw={draw} settings={settings} onSettingsChange={() => {}} onPrintForOthers={() => {}} />,
     );
-    // Eerste cel = naam, gevolgd door het e-mailadres in een eigen regel.
-    const rows = [...container.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td')!.firstChild!.textContent);
+    // Elke rij: naam, gevolgd door het e-mailadres in een eigen regel.
+    const rows = [...container.querySelectorAll('li')].map((li) => li.querySelector('div')!.firstChild!.textContent);
     expect(rows).toEqual(alphabetical);
   });
 });

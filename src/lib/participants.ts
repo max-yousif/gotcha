@@ -86,9 +86,11 @@ export function rowsToParticipants(rows: readonly (readonly string[])[], mapping
 }
 
 /**
- * Leest een lijst die uit Excel geplakt werd (kolommen gescheiden door tab of ;).
- * Met titelrij worden kolommen herkend (naam / voornaam + achternaam / klas / e-mail);
- * zonder titelrij is de volgorde: naam, klas, e-mail.
+ * Leest getypte of uit Excel geplakte namen, één persoon per regel.
+ * - Kolommen gescheiden door tab (Excel), ; of , (bv. "Anna Peeters, anna@gmail.com").
+ * - Met titelrij worden kolommen herkend (naam / voornaam + achternaam / klas / e-mail).
+ * - Zonder titelrij: een cel met @ is het e-mailadres, de eerste andere cel de naam,
+ *   de tweede de klas. De volgorde maakt dus niet uit.
  */
 export function parsePastedList(text: string): Omit<Participant, 'id'>[] {
   const lines = text
@@ -97,9 +99,18 @@ export function parsePastedList(text: string): Omit<Participant, 'id'>[] {
     .filter((line) => line.trim() !== '');
   if (lines.length === 0) return [];
 
-  const sep = lines.some((l) => l.includes('\t')) ? '\t' : ';';
+  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) ? ';' : ',';
   const rows = lines.map((l) => l.split(sep).map((c) => c.trim()));
 
   const header = detectHeader(rows[0]);
-  return rowsToParticipants(header ? rows.slice(1) : rows, header ?? DEFAULT_MAPPING);
+  if (header) return rowsToParticipants(rows.slice(1), header);
+
+  return rows
+    .map((row) => {
+      const cells = row.filter((c) => c !== '');
+      const email = cells.find((c) => c.includes('@')) ?? '';
+      const [name = '', klas = ''] = cells.filter((c) => c !== email);
+      return { name, klas, email };
+    })
+    .filter((p) => p.name !== '');
 }

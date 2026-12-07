@@ -1,5 +1,5 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { readSpreadsheet, type ImportedSheet } from '../lib/importFile';
+import { downloadTemplate, readSpreadsheet, type ImportedSheet } from '../lib/importFile';
 import { DEFAULT_MAPPING, detectHeader, FIELD_LABELS, rowsToParticipants, type Field, type Mapping } from '../lib/participants';
 import type { Participant } from '../lib/types';
 import { Button, inputClass, Modal, Notice } from './ui';
@@ -94,6 +94,14 @@ export default function ImportDialog({ onImport, onClose, hasParticipants }: Pro
           }}
         />
       </label>
+
+      <p className="mt-2 text-xs text-slate-500">
+        Kolommen zoals <em>Naam</em> (of <em>Voornaam</em> + <em>Achternaam</em>), <em>Klas</em> en <em>E-mail</em> worden
+        herkend.{' '}
+        <button type="button" className="underline" onClick={() => void downloadTemplate()}>
+          Voorbeeldbestand downloaden
+        </button>
+      </p>
 
       {error && (
         <div className="mt-4">

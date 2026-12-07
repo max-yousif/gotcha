@@ -47,3 +47,20 @@ describe('isValidEmail', () => {
     expect(isValidEmail('anna school.be')).toBe(false);
   });
 });
+
+describe('parsePastedList (vrij typen)', () => {
+  it('herkent e-mailadressen ongeacht de volgorde en met komma als scheiding', () => {
+    expect(parsePastedList('Anna Peeters, anna@gmail.com\nbert@x.be, Bert\nCharlotte')).toEqual([
+      { name: 'Anna Peeters', klas: '', email: 'anna@gmail.com' },
+      { name: 'Bert', klas: '', email: 'bert@x.be' },
+      { name: 'Charlotte', klas: '', email: '' },
+    ]);
+  });
+
+  it('naam, klas en e-mail zonder titelrij', () => {
+    expect(parsePastedList('Anna;5A;anna@x.be\nBert;5B')).toEqual([
+      { name: 'Anna', klas: '5A', email: 'anna@x.be' },
+      { name: 'Bert', klas: '5B', email: '' },
+    ]);
+  });
+});
