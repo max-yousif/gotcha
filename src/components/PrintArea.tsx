@@ -85,6 +85,9 @@ function CardBack({ target, theme, patternId }: { target: Participant; theme: Th
         <div className="text-[8pt] font-semibold text-slate-700">{theme.targetIntro}</div>
         <div className="mt-[1mm] text-[15pt] font-extrabold leading-tight text-black break-words">{target.name}</div>
         {target.klas && <div className="text-[10pt] font-bold text-black">{target.klas}</div>}
+        {target.wish?.trim() && (
+          <div className="mt-[1.5mm] rounded bg-white/85 px-[1.5mm] text-[7pt] leading-snug text-slate-800">🎁 {target.wish.trim()}</div>
+        )}
       </div>
     </div>
   );

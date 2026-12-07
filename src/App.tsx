@@ -7,15 +7,17 @@ import GameStep from './components/GameStep';
 import ParticipantsStep from './components/ParticipantsStep';
 import PrintArea, { type CardData, type PrintJob, type PrintRequest } from './components/PrintArea';
 import RevealPage from './components/RevealPage';
+import { ConfirmProvider, useConfirm } from './components/confirm';
 import { Button } from './components/ui';
-import { createChain } from './lib/chain';
+import { ImpossibleDrawError } from './lib/chain';
 import { downloadOverview } from './lib/importFile';
 import { cardsFromDraw, makeQrUrls } from './lib/printing';
+import { drawWithRules, NO_RULES, rulesKey } from './lib/rules';
 import type { BackupContent } from './lib/sealedBackup';
 import * as storage from './lib/storage';
 import { THEMES } from './lib/themes';
 import { REVEAL_PREFIX } from './lib/token';
-import { usesQr, type CardType, type Draw, type Participant, type Settings } from './lib/types';
+import { usesQr, type CardType, type Draw, type DrawRules, type Participant, type Settings } from './lib/types';
 
 const defaultSettings: Settings = {
   theme: 'gotcha',
@@ -29,11 +31,12 @@ const defaultSettings: Settings = {
   mailServer: '',
 };
 
-/** De trekking hoort bij precies deze deelnemers (namen/klassen aanpassen mag wel). */
-function drawMatches(draw: Draw | null, participants: Participant[]): boolean {
+/** De trekking hoort bij precies deze deelnemers en regels (namen aanpassen mag wel). */
+function drawMatches(draw: Draw | null, participants: Participant[], rules: DrawRules): boolean {
   if (!draw || draw.order.length !== participants.length) return false;
   const ids = new Set(participants.map((p) => p.id));
-  return draw.order.every((id) => ids.has(id));
+  if (!draw.order.every((id) => ids.has(id))) return false;
+  return (draw.rulesKey ?? rulesKey(NO_RULES, participants)) === rulesKey(rules, participants);
 }
 
 type Step = 1 | 2 | 3;
@@ -63,10 +66,21 @@ function useHash(): string {
 }
 
 export default function App() {
+  return (
+    <ConfirmProvider>
+      <Wizard />
+    </ConfirmProvider>
+  );
+}
+
+function Wizard() {
+  const confirm = useConfirm();
   const hash = useHash();
   const [participants, setParticipants] = useState<Participant[]>(storage.loadParticipants);
   const [settings, setSettings] = useState<Settings>(() => ({ ...defaultSettings, ...storage.loadSettings() }));
+  const [rules, setRules] = useState<DrawRules>(() => ({ ...NO_RULES, ...storage.loadRules() }));
   const [draw, setDraw] = useState<Draw | null>(null);
+  const [drawError, setDrawError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(loadStep);
   const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -77,6 +91,7 @@ export default function App() {
   }, []);
   useEffect(() => storage.saveParticipants(participants), [participants]);
   useEffect(() => storage.saveSettings(settings), [settings]);
+  useEffect(() => storage.saveRules(rules), [rules]);
   useEffect(() => {
     try {
       localStorage.setItem('gotcha.step', String(step));
@@ -88,7 +103,7 @@ export default function App() {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme, hash]);
 
-  const drawValid = drawMatches(draw, participants);
+  const drawValid = drawMatches(draw, participants, rules);
   const theme = THEMES[settings.theme];
   const cards = useMemo<CardData[]>(() => (draw && drawValid ? cardsFromDraw(draw, participants) : []), [draw, drawValid, participants]);
   const canDistribute = participants.length >= 2;
@@ -125,9 +140,19 @@ export default function App() {
     });
 
   const makeDraw = () => {
-    const next: Draw = { order: createChain(participants.map((p) => p.id)), createdAt: new Date().toISOString() };
-    setDraw(next);
-    void storage.saveDraw(next);
+    try {
+      const next: Draw = {
+        order: drawWithRules(participants, rules),
+        createdAt: new Date().toISOString(),
+        rulesKey: rulesKey(rules, participants),
+      };
+      setDrawError(null);
+      setDraw(next);
+      void storage.saveDraw(next);
+    } catch (e) {
+      if (!(e instanceof ImpossibleDrawError)) throw e;
+      setDrawError(e.message);
+    }
   };
 
   /** Van stap 2 naar 3: trekken als dat nog niet gebeurde. */
@@ -143,10 +168,16 @@ export default function App() {
     void downloadOverview(`${settings.eventName || 'gotcha'} overzicht.xlsx`, rows);
   };
 
-  const newGame = () => {
-    if (!confirm('Een nieuw spel starten? Alle deelnemers en de huidige trekking worden gewist van deze computer.')) return;
+  const newGame = async () => {
+    const ok = await confirm('Een nieuw spel starten? Alle deelnemers en de huidige trekking worden gewist van deze computer.', {
+      confirmLabel: 'Nieuw spel',
+      danger: true,
+    });
+    if (!ok) return;
     storage.clearAll();
     setParticipants([]);
+    setRules(NO_RULES);
+    setDrawError(null);
     setSettings({ ...defaultSettings, mailMethod: settings.mailMethod, googleScriptUrl: settings.googleScriptUrl, mailServer: settings.mailServer });
     setDraw(null);
     go(1);
@@ -154,6 +185,7 @@ export default function App() {
 
   const restore = (content: BackupContent) => {
     setParticipants(content.participants);
+    setRules({ ...NO_RULES, ...content.rules });
     setSettings({ ...defaultSettings, ...content.settings });
     setDraw(content.draw);
     void storage.saveDraw(content.draw);
@@ -192,7 +224,7 @@ export default function App() {
               </h1>
               <p className="mt-1 text-slate-600">{theme.tagline}</p>
             </div>
-            <Button variant="ghost" onClick={newGame} className="shrink-0">
+            <Button variant="ghost" onClick={() => void newGame()} className="shrink-0">
               Nieuw spel
             </Button>
           </header>
@@ -231,13 +263,23 @@ export default function App() {
 
           <main className="space-y-5">
             {step === 1 && <GameStep settings={settings} onChange={setSettings} />}
-            {step === 2 && <ParticipantsStep participants={participants} onChange={setParticipants} playing={settings.playing} />}
+            {step === 2 && (
+              <ParticipantsStep
+                participants={participants}
+                onChange={setParticipants}
+                playing={settings.playing}
+                rules={rules}
+                onRulesChange={setRules}
+                wishes={settings.theme !== 'gotcha'}
+              />
+            )}
             {step === 3 && (
               <DistributeStep
                 participants={participants}
                 cards={cards}
                 draw={draw}
                 drawValid={drawValid}
+                drawError={drawError}
                 settings={settings}
                 onSettingsChange={setSettings}
                 onDraw={makeDraw}
@@ -273,7 +315,7 @@ export default function App() {
             </a>
           </footer>
 
-          {backupOpen && draw && <BackupDialog content={{ settings, participants, draw }} onClose={() => setBackupOpen(false)} />}
+          {backupOpen && draw && <BackupDialog content={{ settings, participants, draw, rules }} onClose={() => setBackupOpen(false)} />}
         </div>
       )}
 

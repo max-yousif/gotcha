@@ -4,6 +4,7 @@ import { openBackup, type BackupContent } from '../lib/sealedBackup';
 import { THEMES } from '../lib/themes';
 import type { CardType } from '../lib/types';
 import type { CardData } from './PrintArea';
+import { useConfirm } from './confirm';
 import { Button, inputClass, Notice, Section } from './ui';
 
 interface Props {
@@ -21,6 +22,7 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
   const [search, setSearch] = useState('');
   const [revealed, setRevealed] = useState<string | null>(null);
   const [cardType, setCardType] = useState<CardType>('names');
+  const confirm = useConfirm();
 
   const unlock = async (e: FormEvent) => {
     e.preventDefault();
@@ -140,7 +142,10 @@ export default function BackupPage({ onPrintCard, onRestore }: Props) {
               </p>
               <Button
                 variant="danger"
-                onClick={() => confirm('De huidige gegevens op deze computer vervangen door de back-up?') && onRestore(content)}
+                onClick={async () =>
+                  (await confirm('De huidige gegevens op deze computer vervangen door de back-up?', { confirmLabel: 'Herstellen', danger: true })) &&
+                  onRestore(content)
+                }
               >
                 Herstel op deze computer
               </Button>

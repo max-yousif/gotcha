@@ -12,6 +12,8 @@ export interface RevealData {
   /** naam van het spel */
   e: string;
   th: ThemeId;
+  /** verlanglijstje van het doelwit */
+  w?: string;
   /** spelregels of boodschap uit stap 1 (bv. budget); enkel bij links via e-mail */
   r?: string;
 }

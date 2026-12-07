@@ -3,6 +3,8 @@ export interface Participant {
   name: string;
   klas: string;
   email: string;
+  /** Verlanglijstje (optioneel), te zien voor wie deze persoon trekt. */
+  wish?: string;
 }
 
 export type ThemeId = 'gotcha' | 'santa' | 'valentine';
@@ -49,6 +51,16 @@ export interface Draw {
   /** Volgorde van de lus (participant-id's). */
   order: string[];
   createdAt: string;
+  /** Regels waarmee getrokken werd (zie rulesKey); ontbreekt bij oude trekkingen. */
+  rulesKey?: string;
+}
+
+/** Wie wie niet mag trekken. */
+export interface DrawRules {
+  /** Paren die elkaar niet mogen trekken (in beide richtingen). */
+  exclusions: [string, string][];
+  /** Niemand trekt iemand uit zijn eigen klas. */
+  avoidSameKlas: boolean;
 }
 
 /** Hoe de printer het blad omdraait bij recto-verso. */

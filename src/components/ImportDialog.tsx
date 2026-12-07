@@ -10,7 +10,7 @@ interface Props {
   hasParticipants: boolean;
 }
 
-const FIELDS: Field[] = ['name', 'firstName', 'lastName', 'klas', 'email'];
+const FIELDS: Field[] = ['name', 'firstName', 'lastName', 'klas', 'email', 'wish'];
 
 /** Kolomletter zoals in Excel: 0 → A, 1 → B, ... */
 const colLetter = (i: number) => String.fromCharCode(65 + (i % 26)).repeat(Math.floor(i / 26) + 1);
@@ -132,7 +132,7 @@ export default function ImportDialog({ onImport, onClose, hasParticipants }: Pro
 
           <div>
             <h3 className="mb-2 text-sm font-medium">Welke kolom is wat?</h3>
-            <div className="grid gap-2 sm:grid-cols-5">
+            <div className="grid gap-2 sm:grid-cols-3">
               {FIELDS.map((field) => (
                 <label key={field} className="text-sm">
                   <span className="mb-1 block text-slate-600">{FIELD_LABELS[field]}</span>
@@ -149,7 +149,7 @@ export default function ImportDialog({ onImport, onClose, hasParticipants }: Pro
               ))}
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Gebruik ofwel <em>Naam</em>, ofwel <em>Voornaam</em> + <em>Achternaam</em>. Klas en e-mail zijn optioneel.
+              Gebruik ofwel <em>Naam</em>, ofwel <em>Voornaam</em> + <em>Achternaam</em>. Klas, e-mail en verlanglijstje zijn optioneel.
             </p>
           </div>
 

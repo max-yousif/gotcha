@@ -16,6 +16,7 @@ import { makeQrUrls } from '../lib/printing';
 import * as storage from '../lib/storage';
 import type { Draw, MailMethod, Settings } from '../lib/types';
 import type { CardData } from './PrintArea';
+import { useConfirm } from './confirm';
 import { Button, inputClass, Notice, Tiles } from './ui';
 
 interface Props {
@@ -51,6 +52,7 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
   const configured = method === 'manual' || (method === 'google' ? googleUrl !== '' : server !== '');
 
   const [password, setPassword] = useState(loadPassword);
+  const confirm = useConfirm();
   const [setupOpen, setSetupOpen] = useState(!configured);
   const [testTo, setTestTo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -119,8 +121,8 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
     }
   };
 
-  const sendAll = () => {
-    if (todo.length > 0 && confirm(`${todo.length} e-mails versturen?`)) void run('Bezig met versturen', todo);
+  const sendAll = async () => {
+    if (todo.length > 0 && (await confirm(`${todo.length} e-mails versturen?`, { confirmLabel: 'Versturen' }))) void run('Bezig met versturen', todo);
   };
 
   const sendTest = async () => {
@@ -255,7 +257,7 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
 
       {method !== 'manual' && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={sendAll} disabled={!canSend || todo.length === 0 || busy !== null} className="px-6 py-3 text-base">
+          <Button variant="primary" onClick={() => void sendAll()} disabled={!canSend || todo.length === 0 || busy !== null} className="px-6 py-3 text-base">
             {todo.length === 0 ? '✔ Iedereen heeft een mail' : `✉️ Verstuur ${todo.length} ${todo.length === 1 ? 'mail' : 'mails'}`}
           </Button>
           {busy && <span className="text-sm text-slate-600">{busy}...</span>}

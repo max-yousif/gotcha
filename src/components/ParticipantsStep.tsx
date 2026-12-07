@@ -1,32 +1,66 @@
-import { useMemo, useState } from 'react';
-import { findDuplicates, isValidEmail, newId, parsePastedList } from '../lib/participants';
-import type { Participant } from '../lib/types';
+import { useEffect, useMemo, useState } from 'react';
+import { findDuplicates, isValidEmail, newId, parsePastedList, WISH_MAX } from '../lib/participants';
+import type { DrawRules, Participant } from '../lib/types';
+import { useConfirm } from './confirm';
 import ImportDialog from './ImportDialog';
+import RulesEditor from './RulesEditor';
 import { Button, inputClass, Notice, Section } from './ui';
 
 interface Props {
   participants: Participant[];
   onChange: (p: Participant[]) => void;
   playing: boolean;
+  rules: DrawRules;
+  onRulesChange: (r: DrawRules) => void;
+  /** Verlanglijstjes aanbieden (Secret Santa / Valentine). */
+  wishes: boolean;
 }
 
 const cell =
   'w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm hover:border-slate-200 focus:border-[var(--accent)] focus:bg-white focus:outline-none';
 
 /** Stap 2: namen toevoegen (typen, plakken of Excel) en de lijst nakijken. */
-export default function ParticipantsStep({ participants, onChange, playing }: Props) {
+export default function ParticipantsStep({ participants, onChange, playing, rules, onRulesChange, wishes }: Props) {
   const [text, setText] = useState('');
   const [added, setAdded] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [klasShown, setKlasShown] = useState(false);
+  const [wishShown, setWishShown] = useState(false);
+  const confirm = useConfirm();
+  const [removed, setRemoved] = useState<{ person: Participant; index: number } | null>(null);
+
+  // De melding "ongedaan maken" verdwijnt na 8 seconden.
+  useEffect(() => {
+    if (!removed) return;
+    const t = setTimeout(() => setRemoved(null), 8000);
+    return () => clearTimeout(t);
+  }, [removed]);
+
+  const remove = (p: Participant) => {
+    setRemoved({ person: p, index: participants.indexOf(p) });
+    onChange(participants.filter((x) => x.id !== p.id));
+  };
+
+  const undo = () => {
+    if (!removed) return;
+    const next = [...participants];
+    next.splice(Math.min(removed.index, next.length), 0, removed.person);
+    onChange(next);
+    setRemoved(null);
+  };
 
   const duplicates = useMemo(() => findDuplicates(participants), [participants]);
   const invalidEmails = participants.filter((p) => p.email.trim() && !isValidEmail(p.email)).length;
   const withEmail = participants.filter((p) => p.email.trim()).length;
   const showKlas = klasShown || participants.some((p) => p.klas.trim());
+  const showWish = wishShown || participants.some((p) => p.wish?.trim());
 
-  const addPeople = (people: Omit<Participant, 'id'>[], mode: 'add' | 'replace' = 'add') => {
-    if (mode === 'replace' && !confirm(`De huidige ${participants.length} deelnemers vervangen door ${people.length} nieuwe?`)) return;
+  const addPeople = async (people: Omit<Participant, 'id'>[], mode: 'add' | 'replace' = 'add') => {
+    if (
+      mode === 'replace' &&
+      !(await confirm(`De huidige ${participants.length} deelnemers vervangen door ${people.length} nieuwe?`, { confirmLabel: 'Vervangen', danger: true }))
+    )
+      return;
     const fresh = people.map((p) => ({ ...p, id: newId() }));
     onChange(mode === 'replace' ? fresh : [...participants, ...fresh]);
     setAdded(`${people.length} ${people.length === 1 ? 'persoon' : 'personen'} toegevoegd.`);
@@ -35,7 +69,7 @@ export default function ParticipantsStep({ participants, onChange, playing }: Pr
   const addTyped = () => {
     const people = parsePastedList(text);
     if (people.length === 0) return;
-    addPeople(people);
+    void addPeople(people);
     setText('');
   };
 
@@ -73,7 +107,7 @@ export default function ParticipantsStep({ participants, onChange, playing }: Pr
       {importOpen && (
         <ImportDialog
           onImport={(people, mode) => {
-            addPeople(people, mode);
+            void addPeople(people, mode);
             setImportOpen(false);
           }}
           onClose={() => setImportOpen(false)}
@@ -108,7 +142,7 @@ export default function ParticipantsStep({ participants, onChange, playing }: Pr
                   <button
                     type="button"
                     className="row-span-2 rounded-md px-2 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:order-last sm:row-span-1"
-                    onClick={() => onChange(participants.filter((x) => x.id !== p.id))}
+                    onClick={() => remove(p)}
                     aria-label={`${p.name} verwijderen`}
                   >
                     ✕
@@ -123,22 +157,50 @@ export default function ParticipantsStep({ participants, onChange, playing }: Pr
                     onChange={(e) => update(p.id, 'email', e.target.value)}
                     aria-label={`E-mail ${i + 1}`}
                   />
+                  {showWish && (
+                    <input
+                      className={`${cell} col-span-full text-slate-600`}
+                      value={p.wish ?? ''}
+                      maxLength={WISH_MAX}
+                      placeholder="🎁 verlanglijstje (optioneel)"
+                      onChange={(e) => update(p.id, 'wish', e.target.value)}
+                      aria-label={`Verlanglijstje ${i + 1}`}
+                    />
+                  )}
                 </li>
               );
             })}
           </ul>
           <div className="mt-2 flex flex-wrap justify-between gap-2">
-            {!showKlas ? (
-              <Button variant="ghost" onClick={() => setKlasShown(true)} className="hidden sm:inline-block">
-                + kolom klas
-              </Button>
-            ) : (
-              <span />
-            )}
-            <Button variant="ghost" onClick={() => confirm(`Alle ${participants.length} deelnemers verwijderen?`) && onChange([])}>
+            <span className="flex flex-wrap gap-x-4">
+              {!showKlas && (
+                <Button variant="ghost" onClick={() => setKlasShown(true)} className="hidden sm:inline-block">
+                  + kolom klas
+                </Button>
+              )}
+              {wishes && !showWish && (
+                <Button variant="ghost" onClick={() => setWishShown(true)}>
+                  + verlanglijstjes
+                </Button>
+              )}
+            </span>
+            <Button variant="ghost" onClick={async () => (await confirm(`Alle ${participants.length} deelnemers verwijderen?`, { confirmLabel: 'Alles verwijderen', danger: true })) && onChange([])}>
               Alles verwijderen
             </Button>
           </div>
+          {removed && (
+            <div className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-4 rounded-full bg-slate-900 px-5 py-2 text-sm text-white shadow-lg">
+              {removed.person.name} verwijderd
+              <button type="button" className="font-semibold underline" onClick={undo}>
+                Ongedaan maken
+              </button>
+            </div>
+          )}
+          {participants.length >= 3 && (
+            <div className="mt-4">
+              <RulesEditor participants={participants} rules={rules} onChange={onRulesChange} />
+            </div>
+          )}
         </div>
       )}
     </Section>

@@ -1,11 +1,13 @@
 import { fromBase64, toBase64 } from './base64';
-import type { Draw, Participant, Settings } from './types';
+import type { Draw, DrawRules, Participant, Settings } from './types';
 
 /** Alles wat nodig is om kaartjes opnieuw af te drukken of de trekking te herstellen. */
 export interface BackupContent {
   settings: Settings;
   participants: Participant[];
   draw: Draw;
+  /** Uitsluitingen (ontbreekt in oudere back-ups). */
+  rules?: DrawRules;
 }
 
 interface BackupFile {

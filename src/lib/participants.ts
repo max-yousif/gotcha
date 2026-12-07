@@ -39,10 +39,14 @@ const HEADER_ALIASES: Record<Field, string[]> = {
   lastName: ['achternaam', 'familienaam', 'last name', 'lastname', 'surname'],
   klas: ['klas', 'klasgroep', 'groep', 'class', 'group'],
   email: ['email', 'e-mail', 'mail', 'emailadres', 'e-mailadres', 'email address'],
+  wish: ['verlanglijst', 'verlanglijstje', 'wens', 'wensen', 'wishlist', 'cadeau-idee', 'cadeau idee', 'cadeautip'],
 };
 
+/** Maximale lengte van een verlanglijstje (past op een kaartje en in een link). */
+export const WISH_MAX = 100;
+
 /** Kolommen die we kunnen inlezen. */
-export type Field = 'name' | 'firstName' | 'lastName' | 'klas' | 'email';
+export type Field = 'name' | 'firstName' | 'lastName' | 'klas' | 'email' | 'wish';
 
 /** Welke kolom (0, 1, 2, ...) bij welk veld hoort. */
 export type Mapping = Partial<Record<Field, number>>;
@@ -53,6 +57,7 @@ export const FIELD_LABELS: Record<Field, string> = {
   lastName: 'Achternaam',
   klas: 'Klas',
   email: 'E-mail',
+  wish: 'Verlanglijstje',
 };
 
 /** Zonder titelrij: naam, klas, e-mail. */
@@ -80,7 +85,8 @@ export function rowsToParticipants(rows: readonly (readonly string[])[], mapping
   return rows
     .map((row) => {
       const name = cell(row, 'name') || [cell(row, 'firstName'), cell(row, 'lastName')].filter(Boolean).join(' ');
-      return { name, klas: cell(row, 'klas'), email: cell(row, 'email') };
+      const wish = cell(row, 'wish').slice(0, WISH_MAX);
+      return { name, klas: cell(row, 'klas'), email: cell(row, 'email'), ...(wish ? { wish } : {}) };
     })
     .filter((p) => p.name !== '');
 }

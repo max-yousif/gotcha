@@ -4,6 +4,7 @@ import { THEMES } from '../lib/themes';
 import type { Delivery, Draw, Participant, Settings } from '../lib/types';
 import EmailPanel from './EmailPanel';
 import type { CardData, PrintJob } from './PrintArea';
+import { useConfirm } from './confirm';
 import PrintPanel from './PrintPanel';
 import { Button, Notice, Section, Tiles } from './ui';
 
@@ -12,6 +13,8 @@ interface Props {
   cards: CardData[];
   draw: Draw | null;
   drawValid: boolean;
+  /** Uitleg als de regels het trekken onmogelijk maken. */
+  drawError: string | null;
   settings: Settings;
   onSettingsChange: (s: Settings) => void;
   onDraw: () => void;
@@ -22,17 +25,18 @@ interface Props {
 
 /** Stap 3: lootjes trekken en verdelen (kaartjes of e-mail). */
 export default function DistributeStep(props: Props) {
-  const { participants, cards, draw, drawValid, settings, onSettingsChange, onDraw, onPrint, onBackup, onExport } = props;
+  const { participants, cards, draw, drawValid, drawError, settings, onSettingsChange, onDraw, onPrint, onBackup, onExport } = props;
   const theme = THEMES[settings.theme];
   const [overview, setOverview] = useState(false);
   const [printFromEmail, setPrintFromEmail] = useState(false);
+  const confirm = useConfirm();
 
   const withEmail = participants.filter((p) => p.email.trim()).length;
   const delivery: Delivery = settings.delivery ?? (withEmail > 0 ? 'email' : 'cards');
   const setDelivery = (d: Delivery) => onSettingsChange({ ...settings, delivery: d });
 
-  const redraw = () => {
-    if (confirm('Opnieuw trekken? Wie al een kaartje of mail kreeg, heeft dan de verkeerde naam.')) {
+  const redraw = async () => {
+    if (await confirm('Opnieuw trekken? Wie al een kaartje of mail kreeg, heeft dan een naam die niet meer klopt.', { confirmLabel: 'Opnieuw trekken', danger: true })) {
       setOverview(false);
       onDraw();
     }
@@ -42,11 +46,18 @@ export default function DistributeStep(props: Props) {
     return (
       <Section>
         <div className="space-y-4">
-          {draw && (
+          {drawError ? (
             <Notice tone="warn">
-              Je hebt de deelnemers gewijzigd na het trekken. Trek opnieuw. Heb je al kaartjes of mails verdeeld, dan zijn die niet meer
-              geldig.
+              <strong>Dat lukt niet met deze regels.</strong> {drawError} De regels pas je aan bij stap 2, onder "Wie mag wie niet
+              trekken?".
             </Notice>
+          ) : (
+            draw && (
+              <Notice tone="warn">
+                Je hebt de deelnemers of de regels gewijzigd na het trekken. Trek opnieuw. Heb je al kaartjes of mails verdeeld, dan zijn
+                die niet meer geldig.
+              </Notice>
+            )
           )}
           <Button variant="primary" onClick={onDraw} disabled={participants.length < 2} className="px-6 py-3 text-base">
             🎲 Lootjes trekken
@@ -68,7 +79,7 @@ export default function DistributeStep(props: Props) {
         </p>
         {participants.length === 2 && <p className="mt-1 text-sm text-slate-600">Met 2 deelnemers krijgen jullie gewoon elkaar.</p>}
         <div className="mt-2 flex flex-wrap gap-x-4">
-          <Button variant="ghost" onClick={redraw}>
+          <Button variant="ghost" onClick={() => void redraw()}>
             Opnieuw trekken
           </Button>
           <Button variant="ghost" onClick={onBackup}>

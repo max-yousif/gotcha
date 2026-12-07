@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 /** Witte kaart; `title` en `aside` zijn optioneel. */
 export function Section({ title, children, aside }: { title?: string; children: ReactNode; aside?: ReactNode }) {
@@ -15,16 +15,21 @@ export function Section({ title, children, aside }: { title?: string; children: 
   );
 }
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'danger' | 'dangerSolid' | 'ghost';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-[var(--accent)] text-white hover:brightness-110 disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:brightness-100',
   secondary: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50',
   danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50',
+  dangerSolid: 'bg-red-600 text-white hover:bg-red-700 disabled:opacity-50',
   ghost: 'text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline disabled:opacity-50',
 };
 
-export function Button({ variant = 'secondary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+export function Button({
+  variant = 'secondary',
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; ref?: Ref<HTMLButtonElement> }) {
   const size = variant === 'ghost' ? 'px-1 py-1' : 'px-4 py-2';
   return (
     <button
