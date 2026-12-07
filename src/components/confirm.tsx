@@ -41,7 +41,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {pending && (
         <div
-          className="app fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
+          className="app fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
           role="alertdialog"
           aria-modal="true"
           onKeyDown={(e) => e.key === 'Escape' && close(false)}

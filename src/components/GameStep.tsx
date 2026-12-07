@@ -1,6 +1,8 @@
+import { useState } from 'react';
+import { shrinkImage } from '../lib/image';
 import { THEMES } from '../lib/themes';
 import type { Settings, ThemeId } from '../lib/types';
-import { inputClass, Section, Tiles } from './ui';
+import { Button, inputClass, Notice, Section, Tiles } from './ui';
 
 interface Props {
   settings: Settings;
@@ -10,6 +12,17 @@ interface Props {
 /** Stap 1: welk spel, naam en boodschap. */
 export default function GameStep({ settings, onChange }: Props) {
   const theme = THEMES[settings.theme];
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  const pickLogo = async (file: File | undefined) => {
+    if (!file) return;
+    setLogoError(null);
+    try {
+      onChange({ ...settings, logo: await shrinkImage(file) });
+    } catch (e) {
+      setLogoError(e instanceof Error ? e.message : 'Deze afbeelding kon niet geopend worden.');
+    }
+  };
 
   const selectTheme = (id: ThemeId) => {
     const old = THEMES[settings.theme];
@@ -70,6 +83,38 @@ export default function GameStep({ settings, onChange }: Props) {
             <span className="shrink-0">{settings.rules.length}/250</span>
           </span>
         </label>
+
+        <div>
+          <span className="mb-1 block font-medium">
+            Logo of afbeelding op de kaartjes <span className="font-normal text-slate-500">(optioneel)</span>
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {settings.logo && <img src={settings.logo} alt="Gekozen logo" className="h-12 w-12 rounded border border-slate-200 object-contain" />}
+            <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">
+              {settings.logo ? 'Andere afbeelding' : 'Afbeelding kiezen'}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  void pickLogo(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {settings.logo && (
+              <Button variant="ghost" onClick={() => onChange({ ...settings, logo: undefined })}>
+                Verwijderen
+              </Button>
+            )}
+          </div>
+          <span className="mt-1 block text-xs text-slate-500">Bv. het schoollogo. Komt klein rechtsboven op elk kaartje.</span>
+          {logoError && (
+            <div className="mt-2">
+              <Notice tone="warn">{logoError}</Notice>
+            </div>
+          )}
+        </div>
 
         <label className="flex cursor-pointer items-start gap-3">
           <input

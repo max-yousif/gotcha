@@ -34,6 +34,8 @@ export interface Settings {
   seenSignups?: string[];
   /** Vraag bij de inschrijving ook een verlanglijstje (standaard niet). */
   askWishes?: boolean;
+  /** Afbeelding of logo op de kaartjes (verkleinde data-URL). */
+  logo?: string;
 }
 
 /**

@@ -197,7 +197,7 @@ export default function ParticipantsStep({ participants, onChange, playing, rule
             </Button>
           </div>
           {removed && (
-            <div className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-4 rounded-full bg-slate-900 px-5 py-2 text-sm text-white shadow-lg">
+            <div className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-4 toast rounded-full px-5 py-2 text-sm shadow-lg">
               {removed.person.name} verwijderd
               <button type="button" className="font-semibold underline" onClick={undo}>
                 Ongedaan maken

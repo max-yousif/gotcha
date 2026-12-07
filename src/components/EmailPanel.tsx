@@ -111,6 +111,13 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
     if (todo.length > 0 && (await confirm(`${todo.length} e-mails versturen?`, { confirmLabel: 'Versturen' }))) void run('Bezig met versturen', todo);
   };
 
+  /** Herinnering: iedereen nog eens dezelfde mail sturen (bv. een paar dagen voor de uitwisseling). */
+  const remindAll = async () => {
+    if (await confirm(`Iedereen (${valid.length}) nog eens dezelfde mail sturen, als herinnering?`, { confirmLabel: 'Herinnering sturen' })) {
+      void run('Herinnering versturen', valid);
+    }
+  };
+
   const sendTest = async () => {
     setBusy('Testmail versturen');
     setMessage(null);
@@ -246,6 +253,11 @@ export default function EmailPanel({ cards, draw, settings, onSettingsChange, on
           <Button variant="primary" onClick={() => void sendAll()} disabled={!canSend || todo.length === 0 || busy !== null} className="px-6 py-3 text-base">
             {todo.length === 0 ? '✔ Iedereen heeft een mail' : `✉️ Verstuur ${todo.length} ${todo.length === 1 ? 'mail' : 'mails'}`}
           </Button>
+          {todo.length === 0 && valid.length > 0 && (
+            <Button variant="ghost" onClick={() => void remindAll()} disabled={!canSend || busy !== null}>
+              Iedereen nog eens mailen (herinnering)
+            </Button>
+          )}
           {busy && <span className="text-sm text-slate-600">{busy}...</span>}
           {!canSend && configured && !password && <span className="text-sm text-slate-600">Vul eerst je wachtwoord in (Wijzigen).</span>}
         </div>
